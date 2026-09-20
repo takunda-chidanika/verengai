@@ -1,0 +1,10 @@
+# Generated assets come from tool/prep_branding.py. The adaptive background is a flat colour, not the
+# logo's own rounded square, so the launcher applies the only mask.
+flutter_launcher_icons:
+  android: true
+  ios: false
+  image_path: "assets/branding/icon_legacy.png"
+  adaptive_icon_background: "#0E0E10"
+  adaptive_icon_foreground: "assets/branding/icon_foreground.png"
+  adaptive_icon_monochrome: "assets/branding/icon_mono.png"
+  min_sdk_android: 24

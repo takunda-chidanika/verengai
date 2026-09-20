@@ -1,0 +1,165 @@
+# Verengai — Build Tracker
+
+Every task carries the BRD §30 functional-requirement ids it satisfies. Tasks are ordered so
+dependencies come first. Each phase ends with a **gate** that must hold before the next begins.
+
+Codegen throughout is `dart run build_runner build -d`.
+
+- **Total tasks:** 96
+- **Architecture:** see [ARCHITECTURE.md](ARCHITECTURE.md)
+- **Requirements:** see [../Verengai_BRD.md](../Verengai_BRD.md)
+
+| Phase | Tasks | Focus | Status |
+|---|---|---|---|
+| 1 | 16 | Foundation | Not started |
+| 2 | 13 | PDF engine | Not started |
+| 3 | 10 | Reading persistence | Not started |
+| 4 | 21 | Library | Not started |
+| 5 | 14 | Reading tools | Not started |
+| 6 | 10 | Tracking | Not started |
+| 7 | 12 | Reliability and polish | Not started |
+
+---
+
+## Phase 1 — Foundation
+
+- [ ] **P1-01** Update `pubspec.yaml` with the full dependency set; `flutter pub get` resolves with no overrides. _(blocks everything)_
+- [ ] **P1-02** Set `applicationId`, `minSdk = 24`, `launchMode="singleTask"`, `android:label="Verengai"` in `android/app/build.gradle.kts` and the manifest.
+- [ ] **P1-03** `tool/prep_branding.py` (Pillow) produces `logo_512.png`, `icon_foreground.png`, `icon_mono.png`, `splash_icon_1152.png` in `assets/branding/`; register assets in `pubspec.yaml`. _(blocks P1-04, P1-05)_
+- [ ] **P1-04** Configure and run `flutter_launcher_icons`; adaptive icon shows a single rounding with a centred gold V.
+- [ ] **P1-05** Configure and run `flutter_native_splash` including the `android_12` section; cold start shows the dark splash with the V.
+- [ ] **P1-06** Create the `lib/` skeleton with placeholder screens; delete the counter demo and the default `widget_test.dart`.
+- [ ] **P1-07** `core/theme`: `app_colors.dart`, `app_theme.dart` (Light/Dark/Sepia), `ReaderThemeMode` enum. Done when a scratch screen renders all three.
+- [ ] **P1-08** `app/router.dart`: `StatefulShellRoute` for Home/Library/Settings plus every top-level route, all pointing at placeholders; `restorationScopeId: 'verengai'`.
+- [ ] **P1-09** Drift enums, type converters and all eight table classes with indexes. _(blocks P1-10)_
+- [ ] **P1-10** `AppDatabase` via `driftDatabase(name: 'verengai')`, `PRAGMA foreign_keys = ON` in `beforeOpen`, `build.yaml` for drift + riverpod; codegen passes.
+- [ ] **P1-11** DAOs — `DocumentDao`, `FolderDao`, `AnnotationDao`, `SessionDao`, `PreferenceDao` — each exposing `watch*` streams.
+- [ ] **P1-12** Repositories plus `lib/data/providers.dart` with `keepAlive` providers.
+- [ ] **P1-13** `PdfFileStore`: pdf directory creation, `copyWithHash(File) -> (path, sha256, size)`, `delete(path)`, `usedBytes()`.
+- [ ] **P1-14** `PreferenceRepository` typed accessors (app theme, library view, library sort) and their providers.
+- [ ] **P1-15** `bootstrap.dart`: `pdfrxFlutterInitialize()`, `ProviderScope`, `runZonedGuarded` error logging.
+- [ ] **P1-16** Unit tests on `NativeDatabase.memory()`: schema creates, insert/watch a Document, FK cascade removes its settings.
+
+> **Gate 1** — `flutter analyze` clean, `flutter test` green, `flutter build apk --debug` succeeds, and the app launches to an empty Home with three tabs.
+
+---
+
+## Phase 2 — PDF engine
+
+- [ ] **P2-01** `ReaderScreen` loads a Document by id and renders `PdfViewer.file` inside `mui.Theme`. `[FR-002]`
+- [ ] **P2-02** Temporary dev import (long-press Home) so there is something to read; removed in P4-21. `[FR-002]`
+- [ ] **P2-03** Error state for an unopenable file and a `passwordProvider` dialog for encrypted PDFs. `[FR-002]`
+- [ ] **P2-04** `PageIndicator` showing "47 / 73", bound to `onPageChanged`. `[FR-003]`
+- [ ] **P2-05** Reader chrome (top: back, title, overflow; bottom: indicator + slider) auto-hiding after 3 s, toggled by `onGeneralTap`. `[FR-003]`
+- [ ] **P2-06** Jump-to-page dialog and slider wired to `goToPage`. `[FR-003]`
+- [ ] **P2-07** Zoom limits (min fit-width x0.9, max 6x) and double-tap toggling fit-width to 2x at the tap point; pan works. `[FR-004]`
+- [ ] **P2-08** Fit-width and fit-page actions via `calcMatrixForFit` + `goTo`. `[FR-004]`
+- [ ] **P2-09** Continuous vertical mode as the default layout. `[FR-005]`
+- [ ] **P2-10** `page_layouts.dart`: single-page horizontal `layoutPages` plus `onInteractionEnd` snap; switching mode rebuilds the viewer with a new key. `[FR-006]`
+- [ ] **P2-11** Full-screen: `immersiveSticky` on enter, `edgeToEdge` on exit, `SafeArea` around chrome. `[FR-002]`
+- [ ] **P2-12** `WakelockPlus.enable()` on reader init, `disable()` on dispose. `[FR-002]`
+- [ ] **P2-13** Orientation lock action (auto / portrait / landscape). `[FR-002]`
+
+> **Gate 2** — `flutter analyze` clean; on the device, open a 100-page PDF, page through in both modes, zoom, rotate, and toggle chrome with no jank.
+
+---
+
+## Phase 3 — Reading persistence _(depends on Gate 2)_
+
+- [ ] **P3-01** `ReadingSnapshot` model and `ReadingStateRepository.save()` as one transaction covering settings, `currentPage`, `maxPageReached`, `lastOpenedAt` and status transitions. `[FR-007, FR-008, FR-009]`
+- [ ] **P3-02** `captureSnapshot` / `restoreSnapshot` maths, with unit tests over synthetic layouts. `[FR-007, FR-008, FR-009]`
+- [ ] **P3-03** `ReadingStateRecorder`: 600 ms debounce, immediate page-change flush, lifecycle flush, dispose flush. `[FR-007, FR-008, FR-009]`
+- [ ] **P3-04** Wire the recorder into `ReaderScreen`; restore from `onViewerReady` behind a themed placeholder. `[FR-007, FR-008, FR-009]`
+- [ ] **P3-05** `didChangeMetrics` re-apply so page and offset survive rotation. `[FR-008]`
+- [ ] **P3-06** `ReaderSettingsSheet`: theme, page mode, direction, brightness, orientation — each writing `DocumentSettings` immediately. `[FR-010]`
+- [ ] **P3-07** `reader_theme.dart` colour filters applied around `PdfViewer`, with the page gutter colour per theme. `[FR-010]`
+- [ ] **P3-08** Brightness applied on reader enter and reset on exit. `[FR-010]`
+- [ ] **P3-09** Persisted page mode, direction and orientation applied on open. `[FR-010]`
+- [ ] **P3-10** Run and record the resume matrix in the README. `[FR-007..FR-010]`
+
+> **Gate 3** — 7/7 of: back-press, home button, screen lock, task-kill from recents, "Don't keep activities", rotation, app reinstall-over — each resumes the same page, offset and zoom.
+
+---
+
+## Phase 4 — Library
+
+- [ ] **P4-01** `ImportPdfService.importFromPath`: hash, dedupe check, copy, validate by opening with pdfrx, insert Document + DocumentSettings in one transaction, clean up the cache copy. `[FR-001]` _(blocks P4-02..P4-05)_
+- [ ] **P4-02** `ImportController` with progress and error states; `file_picker` entry restricted to PDFs, multi-select. `[FR-001]`
+- [ ] **P4-03** Kotlin `MainActivity`: VIEW and SEND intent filters, `onCreate`/`onNewIntent` copying the URI into `cacheDir/incoming/`, display-name resolution, `getInitialShare` MethodChannel plus an EventChannel. `[FR-001]`
+- [ ] **P4-04** Dart `ShareIntentChannel`; the router-ready hook calls `getInitialShare()`; the stream feeds `ImportController.handleIncoming`. `[FR-001]`
+- [ ] **P4-05** Post-import UX: "Added to library" with an Open action; duplicates report "Already in your library". `[FR-001]`
+- [ ] **P4-06** `LibraryQuery` model and `DocumentDao.watchLibrary(query)` covering filter, sort, folder and search. `[FR-011, FR-013]`
+- [ ] **P4-07** `LibraryScreen` list view with `DocumentListTile` (title, progress, page x of y, last read). `[FR-011]`
+- [ ] **P4-08** Grid view with `DocumentGridTile`; the view toggle persists. `[FR-011]`
+- [ ] **P4-09** Filter chips: All, Reading, Unread, Completed, Favourites. `[FR-011, FR-020]`
+- [ ] **P4-10** Sort menu: recently opened, recently added, name, progress, last read — persisted. `[FR-011]`
+- [ ] **P4-11** Library search field with debounce over title and file name. `[FR-013]`
+- [ ] **P4-12** `/search` screen reached from the Home quick action. `[FR-013]`
+- [ ] **P4-13** Folder create, rename and delete dialogs, with the `isDescendant` cycle guard. `[FR-012]`
+- [ ] **P4-14** `FolderScreen` listing subfolders and documents with a breadcrumb bar and nested navigation. `[FR-012]`
+- [ ] **P4-15** `MoveToFolderSheet` tree picker for both documents and folders. `[FR-012, FR-025]`
+- [ ] **P4-16** `DocumentActionsSheet`: Open, Continue, Rename, Move, Favourite, Mark completed/unread, Details, Share, Delete. `[FR-020, FR-023..FR-026]`
+- [ ] **P4-17** Rename (title only, file untouched), Delete (row + file, with confirmation), Share via `share_plus`. `[FR-023, FR-024, FR-026]`
+- [ ] **P4-18** Home: Continue Reading (5 most recent in progress), Recent (10 by last opened), quick actions. `[FR-014]`
+- [ ] **P4-19** Empty-library state with the logo mark and an Import call to action. `[FR-011]`
+- [ ] **P4-20** `DocumentDetailsScreen` with progress, pages, last opened and count placeholders. `[FR-011]`
+- [ ] **P4-21** Remove the Phase 2 dev import.
+
+> **Gate 4** — 8/8 of Gmail, WhatsApp, Files and Chrome shares landing in the library and opening, from both a cold and a warm start; folders nest three deep; every filter and sort returns the correct set over a 20-document seed.
+
+---
+
+## Phase 5 — Reading tools
+
+- [ ] **P5-01** Bookmark CRUD and `watchBookmarks`; a toggle in reader chrome with a filled-icon state. `[FR-016]`
+- [ ] **P5-02** `BookmarksScreen` listing page and editable title; tapping opens the reader at that page. `[FR-016]`
+- [ ] **P5-03** Reader honours a `?page=` query on push and on `onViewerReady`. `[FR-016, FR-019]`
+- [ ] **P5-04** Notes CRUD; "Add note" from the reader overflow prefilled with the current page; a badge on the page indicator when the page has notes. `[FR-017]`
+- [ ] **P5-05** `NotesScreen` grouped by page with edit, delete and timestamps. `[FR-017]`
+- [ ] **P5-06** `HighlightRects` JSON codec with round-trip unit tests. `[FR-018]`
+- [ ] **P5-07** Enable `textSelectionParams` with our own context menu; `onTextSelectionChange` stores the selection in `ReaderUiState`. `[FR-018]`
+- [ ] **P5-08** `SelectionToolbar` overlay with four colours, Underline and Copy; commits one Highlight row per page range. `[FR-018]`
+- [ ] **P5-09** `highlight_painter.dart` drawing rects and underlines through `pagePaintCallbacks`, with dark-mode colour compensation. `[FR-018]`
+- [ ] **P5-10** Remove a highlight by long-press hit-test against the stored rects. `[FR-018]`
+- [ ] **P5-11** `HighlightsScreen` with colour swatch, text and page; tap to jump, swipe to delete. `[FR-018]`
+- [ ] **P5-12** `PdfTextSearcher` wired into `ReaderUiState` with a search panel showing progress and match count. `[FR-019]`
+- [ ] **P5-13** Results list with page number and snippet, next/previous controls, and match painting. `[FR-019]`
+- [ ] **P5-14** Live bookmark, note and highlight counts on the details screen. `[FR-016..FR-018]`
+
+> **Gate 5** — a highlight spanning two lines repaints correctly at three zoom levels and after rotation; underline and removal work; search lists results and jumps to them; a scanned PDF degrades gracefully to "No selectable text on this page".
+
+---
+
+## Phase 6 — Tracking
+
+- [ ] **P6-01** Progress percentage and status badge wherever a document is listed. `[FR-015]`
+- [ ] **P6-02** Status transitions in `ReadingStateRepository.save()` plus manual overrides, with unit tests. `[FR-015]`
+- [ ] **P6-03** `ReadingSessionTracker` open, tick, pause, resume and close, wired to the reader lifecycle. `[FR-021]`
+- [ ] **P6-04** Idle exclusion after 5 minutes and page-dwell counting at 1.5 s, with fake-clock unit tests. `[FR-021]`
+- [ ] **P6-05** `SessionRepository.closeOrphans()` at bootstrap. `[FR-021]`
+- [ ] **P6-06** Session aggregate queries and `StreakCalculator`, with tests for a gap, an empty today and a DST day. `[FR-021]`
+- [ ] **P6-07** `StatisticsScreen` with This Week and All Time cards: time, pages, completed, streak. `[FR-021]`
+- [ ] **P6-08** `HistoryScreen` grouped Today / Yesterday / date, tapping through to the reader. `[FR-022]`
+- [ ] **P6-09** Home streak chip linking to Statistics. `[FR-021]`
+- [ ] **P6-10** Details screen reading time from the session totals. `[FR-021]`
+
+> **Gate 6** — read 2 min, background 1 min, read 1 min shows roughly 3 min active; the streak increments across a simulated day change.
+
+---
+
+## Phase 7 — Reliability and polish
+
+- [ ] **P7-01** Large-PDF pass: a 1000-page text PDF and a large scanned PDF; cache caps set; no OOM in `logcat`.
+- [ ] **P7-02** Corrupted-file pass: truncated PDF, non-PDF renamed `.pdf`, password-protected PDF — each shows a message, never a crash.
+- [ ] **P7-03** Low-memory pass with "Don't keep activities" and a background kill; reading state and the session both survive.
+- [ ] **P7-04** Missing-file handling: if the stored path is gone at open, offer Re-import or Delete.
+- [ ] **P7-05** Accessibility: semantics labels on icon buttons, 48 dp targets, text scale to 1.3 without overflow.
+- [ ] **P7-06** Global error surface via `FlutterError.onError` and the guarded zone; no red screens in release.
+- [ ] **P7-07** Metadata backup and export to JSON (documents, bookmarks, notes, highlights, sessions), re-importable by file hash.
+- [ ] **P7-08** Performance: repaint boundaries around chrome, `const` audit, stable list keys; cold start under 1.5 s to Home.
+- [ ] **P7-09** Settings "Storage used" line and clear wording on what Delete removes.
+- [ ] **P7-10** Release signing config with the keystore outside the repo; `flutter build apk --release` installs and smoke-tests.
+- [ ] **P7-11** README: build steps, the first-build network note, and the recorded test matrices from Gates 3 to 6.
+- [ ] **P7-12** Final Definition-of-Done walk-through from BRD §40, run in aeroplane mode.
+
+> **Gate 7** — `flutter analyze` clean, `flutter test` green, and the release APK passes the §40 walk-through end to end with no network.

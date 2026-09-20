@@ -1,0 +1,12 @@
+# The V mark on the logo's near-black. No Flutter-side splash follows it; the app draws straight
+# through to Home.
+flutter_native_splash:
+  color: "#0E0E10"
+  image: assets/branding/icon_foreground.png
+  android: true
+  ios: false
+  web: false
+  android_12:
+    color: "#0E0E10"
+    image: assets/branding/splash_icon_1152.png
+    icon_background_color: "#0E0E10"
