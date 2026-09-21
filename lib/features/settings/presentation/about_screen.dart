@@ -1,0 +1,43 @@
+import 'package:flutter/material.dart';
+
+import '../../../core/constants.dart';
+import '../../../core/widgets/verengai_logo.dart';
+
+class AboutScreen extends StatelessWidget {
+  const AboutScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Scaffold(
+      appBar: AppBar(title: const Text('About')),
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 32),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const VerengaiLogo.full(size: 148),
+              const SizedBox(height: 24),
+              Text(Verengai.appName, style: theme.textTheme.headlineSmall),
+              const SizedBox(height: 4),
+              Text(
+                Verengai.tagline,
+                style: theme.textTheme.titleSmall
+                    ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+              ),
+              const SizedBox(height: 28),
+              Text(
+                'A simple, private and distraction-free PDF reader. Your documents stay on this '
+                'device - nothing is uploaded, no account is needed, and there are no adverts.',
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodyMedium
+                    ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

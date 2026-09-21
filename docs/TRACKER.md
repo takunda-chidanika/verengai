@@ -11,7 +11,7 @@ Codegen throughout is `dart run build_runner build -d`.
 
 | Phase | Tasks | Focus | Status |
 |---|---|---|---|
-| 1 | 16 | Foundation | Not started |
+| 1 | 16 | Foundation | Tasks complete, gate pending |
 | 2 | 13 | PDF engine | Not started |
 | 3 | 10 | Reading persistence | Not started |
 | 4 | 21 | Library | Not started |
@@ -23,22 +23,22 @@ Codegen throughout is `dart run build_runner build -d`.
 
 ## Phase 1 — Foundation
 
-- [ ] **P1-01** Update `pubspec.yaml` with the full dependency set; `flutter pub get` resolves with no overrides. _(blocks everything)_
-- [ ] **P1-02** Set `applicationId`, `minSdk = 24`, `launchMode="singleTask"`, `android:label="Verengai"` in `android/app/build.gradle.kts` and the manifest.
-- [ ] **P1-03** `tool/prep_branding.py` (Pillow) produces `logo_512.png`, `icon_foreground.png`, `icon_mono.png`, `splash_icon_1152.png` in `assets/branding/`; register assets in `pubspec.yaml`. _(blocks P1-04, P1-05)_
-- [ ] **P1-04** Configure and run `flutter_launcher_icons`; adaptive icon shows a single rounding with a centred gold V.
-- [ ] **P1-05** Configure and run `flutter_native_splash` including the `android_12` section; cold start shows the dark splash with the V.
-- [ ] **P1-06** Create the `lib/` skeleton with placeholder screens; delete the counter demo and the default `widget_test.dart`.
-- [ ] **P1-07** `core/theme`: `app_colors.dart`, `app_theme.dart` (Light/Dark/Sepia), `ReaderThemeMode` enum. Done when a scratch screen renders all three.
-- [ ] **P1-08** `app/router.dart`: `StatefulShellRoute` for Home/Library/Settings plus every top-level route, all pointing at placeholders; `restorationScopeId: 'verengai'`.
-- [ ] **P1-09** Drift enums, type converters and all eight table classes with indexes. _(blocks P1-10)_
-- [ ] **P1-10** `AppDatabase` via `driftDatabase(name: 'verengai')`, `PRAGMA foreign_keys = ON` in `beforeOpen`, `build.yaml` for drift + riverpod; codegen passes.
-- [ ] **P1-11** DAOs — `DocumentDao`, `FolderDao`, `AnnotationDao`, `SessionDao`, `PreferenceDao` — each exposing `watch*` streams.
-- [ ] **P1-12** Repositories plus `lib/data/providers.dart` with `keepAlive` providers.
-- [ ] **P1-13** `PdfFileStore`: pdf directory creation, `copyWithHash(File) -> (path, sha256, size)`, `delete(path)`, `usedBytes()`.
-- [ ] **P1-14** `PreferenceRepository` typed accessors (app theme, library view, library sort) and their providers.
-- [ ] **P1-15** `bootstrap.dart`: `pdfrxFlutterInitialize()`, `ProviderScope`, `runZonedGuarded` error logging.
-- [ ] **P1-16** Unit tests on `NativeDatabase.memory()`: schema creates, insert/watch a Document, FK cascade removes its settings.
+- [x] **P1-01** Update `pubspec.yaml` with the full dependency set; `flutter pub get` resolves with no overrides. _(blocks everything)_
+- [x] **P1-02** Set `applicationId`, `minSdk = 24`, `launchMode="singleTask"`, `android:label="Verengai"` in `android/app/build.gradle.kts` and the manifest.
+- [x] **P1-03** `tool/prep_branding.py` (Pillow) produces `logo_512.png`, `icon_foreground.png`, `icon_mono.png`, `splash_icon_1152.png` in `assets/branding/`; register assets in `pubspec.yaml`. _(blocks P1-04, P1-05)_
+- [x] **P1-04** Configure and run `flutter_launcher_icons`; adaptive icon shows a single rounding with a centred gold V.
+- [x] **P1-05** Configure and run `flutter_native_splash` including the `android_12` section; cold start shows the dark splash with the V.
+- [x] **P1-06** Create the `lib/` skeleton with placeholder screens; delete the counter demo and the default `widget_test.dart`.
+- [x] **P1-07** `core/theme`: `app_colors.dart`, `app_theme.dart` (Light/Dark/Sepia), `ReaderThemeMode` enum. Done when a scratch screen renders all three.
+- [x] **P1-08** `app/router.dart`: `StatefulShellRoute` for Home/Library/Settings plus every top-level route, all pointing at placeholders; `restorationScopeId: 'verengai'`.
+- [x] **P1-09** Drift enums, type converters and all eight table classes with indexes. _(blocks P1-10)_
+- [x] **P1-10** `AppDatabase` via `driftDatabase(name: 'verengai')`, `PRAGMA foreign_keys = ON` in `beforeOpen`, `build.yaml` for drift + riverpod; codegen passes.
+- [x] **P1-11** DAOs — `DocumentDao`, `FolderDao`, `AnnotationDao`, `SessionDao`, `PreferenceDao` — each exposing `watch*` streams.
+- [x] **P1-12** Repositories plus `lib/data/providers.dart` with `keepAlive` providers.
+- [x] **P1-13** `PdfFileStore`: pdf directory creation, `copyWithHash(File) -> (path, sha256, size)`, `delete(path)`, `usedBytes()`.
+- [x] **P1-14** `PreferenceRepository` typed accessors (app theme, library view, library sort) and their providers.
+- [x] **P1-15** `bootstrap.dart`: `pdfrxFlutterInitialize()`, `ProviderScope`, `runZonedGuarded` error logging.
+- [x] **P1-16** Unit tests on `NativeDatabase.memory()`: schema creates, insert/watch a Document, FK cascade removes its settings.
 
 > **Gate 1** — `flutter analyze` clean, `flutter test` green, `flutter build apk --debug` succeeds, and the app launches to an empty Home with three tabs.
 

@@ -1,0 +1,12 @@
+targets:
+  $default:
+    builders:
+      drift_dev:
+        options:
+          # Generated row classes double as the domain models, so they need value equality and a
+          # readable toString for test failures.
+          data_class_to_companions: true
+          named_parameters: true
+        generate_for:
+          include:
+            - lib/data/db/**
