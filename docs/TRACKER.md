@@ -15,7 +15,7 @@ Codegen throughout is `dart run build_runner build -d`.
 | 2 | 13 | PDF engine | Complete |
 | 3 | 10 | Reading persistence | Code complete, device matrix pending |
 | 4 | 21 | Library | Code complete, share matrix pending |
-| 5 | 14 | Reading tools | Not started |
+| 5 | 14 | Reading tools | Code complete, device checks pending |
 | 6 | 10 | Tracking | Not started |
 | 7 | 12 | Reliability and polish | Not started |
 
@@ -111,20 +111,20 @@ Codegen throughout is `dart run build_runner build -d`.
 
 ## Phase 5 — Reading tools
 
-- [ ] **P5-01** Bookmark CRUD and `watchBookmarks`; a toggle in reader chrome with a filled-icon state. `[FR-016]`
-- [ ] **P5-02** `BookmarksScreen` listing page and editable title; tapping opens the reader at that page. `[FR-016]`
-- [ ] **P5-03** Reader honours a `?page=` query on push and on `onViewerReady`. `[FR-016, FR-019]`
-- [ ] **P5-04** Notes CRUD; "Add note" from the reader overflow prefilled with the current page; a badge on the page indicator when the page has notes. `[FR-017]`
-- [ ] **P5-05** `NotesScreen` grouped by page with edit, delete and timestamps. `[FR-017]`
-- [ ] **P5-06** `HighlightRects` JSON codec with round-trip unit tests. `[FR-018]`
-- [ ] **P5-07** Enable `textSelectionParams` with our own context menu; `onTextSelectionChange` stores the selection in `ReaderUiState`. `[FR-018]`
-- [ ] **P5-08** `SelectionToolbar` overlay with four colours, Underline and Copy; commits one Highlight row per page range. `[FR-018]`
-- [ ] **P5-09** `highlight_painter.dart` drawing rects and underlines through `pagePaintCallbacks`, with dark-mode colour compensation. `[FR-018]`
-- [ ] **P5-10** Remove a highlight by long-press hit-test against the stored rects. `[FR-018]`
-- [ ] **P5-11** `HighlightsScreen` with colour swatch, text and page; tap to jump, swipe to delete. `[FR-018]`
-- [ ] **P5-12** `PdfTextSearcher` wired into `ReaderUiState` with a search panel showing progress and match count. `[FR-019]`
-- [ ] **P5-13** Results list with page number and snippet, next/previous controls, and match painting. `[FR-019]`
-- [ ] **P5-14** Live bookmark, note and highlight counts on the details screen. `[FR-016..FR-018]`
+- [x] **P5-01** Bookmark CRUD and `watchBookmarks`; a toggle in reader chrome with a filled-icon state. `[FR-016]`
+- [x] **P5-02** `BookmarksScreen` listing page and editable title; tapping opens the reader at that page. `[FR-016]`
+- [x] **P5-03** Reader honours a `?page=` query on push and on `onViewerReady`. `[FR-016, FR-019]`
+- [x] **P5-04** Notes CRUD; "Add note" from the reader overflow prefilled with the current page; a badge on the page indicator when the page has notes. `[FR-017]`
+- [x] **P5-05** `NotesScreen` grouped by page with edit, delete and timestamps. `[FR-017]`
+- [x] **P5-06** `HighlightRects` JSON codec with round-trip unit tests. `[FR-018]`
+- [x] **P5-07** Enable `textSelectionParams` with our own context menu; `onTextSelectionChange` stores the selection in `ReaderUiState`. `[FR-018]`
+- [x] **P5-08** `SelectionToolbar` overlay with four colours, Underline and Copy; commits one Highlight row per page range. `[FR-018]`
+- [x] **P5-09** `highlight_painter.dart` drawing rects and underlines through `pagePaintCallbacks`, with dark-mode colour compensation. `[FR-018]`
+- [x] **P5-10** Remove a highlight by long-press hit-test against the stored rects. `[FR-018]`
+- [x] **P5-11** `HighlightsScreen` with colour swatch, text and page; tap to jump, swipe to delete. `[FR-018]`
+- [x] **P5-12** `PdfTextSearcher` wired into `ReaderUiState` with a search panel showing progress and match count. `[FR-019]`
+- [x] **P5-13** Results list with page number and snippet, next/previous controls, and match painting. `[FR-019]`
+- [x] **P5-14** Live bookmark, note and highlight counts on the details screen. `[FR-016..FR-018]`
 
 > **Gate 5** — a highlight spanning two lines repaints correctly at three zoom levels and after rotation; underline and removal work; search lists results and jumps to them; a scanned PDF degrades gracefully to "No selectable text on this page".
 

@@ -11,14 +11,20 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 import '../../../core/constants.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/reader_theme.dart';
+import '../../../core/utils/pdf_geometry.dart';
+import '../../../core/widgets/confirm_dialog.dart';
 import '../../../data/db/app_database.dart';
 import '../../../data/providers.dart';
 import '../../../domain/models/enums.dart';
 import '../../../domain/services/reading_state_recorder.dart';
+import '../../document/providers/document_providers.dart';
 import '../providers/reader_providers.dart';
+import '../widgets/highlight_painter.dart';
 import '../widgets/page_layouts.dart';
 import '../widgets/reader_chrome.dart';
 import '../widgets/reader_settings_sheet.dart';
+import '../widgets/search_panel.dart';
+import '../widgets/selection_toolbar.dart';
 
 /// The reading surface.
 ///
@@ -40,6 +46,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   final _controller = PdfViewerController();
 
   ReadingStateRecorder? _recorder;
+  PdfTextSearcher? _searcher;
+  bool _searchOpen = false;
+  bool _hasSelection = false;
   Timer? _chromeTimer;
   bool _chromeVisible = true;
   bool _restored = false;
@@ -60,6 +69,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   @override
   void dispose() {
     _chromeTimer?.cancel();
+    _searcher?.dispose();
     // Detached and flushed before the widget goes, so an ordinary back press still saves.
     unawaited(_recorder?.dispose());
     if (_appliedBrightness != null) {
@@ -102,6 +112,8 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     if (known != _totalPages) {
       ref.read(documentRepositoryProvider).setTotalPages(widget.documentId, _totalPages);
     }
+
+    _searcher ??= PdfTextSearcher(controller);
 
     final recorder = _recorder ??= ReadingStateRecorder(
       repository: ref.read(readingStateRepositoryProvider),
@@ -147,6 +159,10 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
         _toggleZoom(details.documentPosition);
         return true;
       case PdfViewerGeneralTapType.longPress:
+        // Only claim the gesture when there is actually a highlight under the finger, otherwise
+        // long-press must stay free for pdfrx's own select-word.
+        unawaited(_removeHighlightAt(details.documentPosition));
+        return false;
       case PdfViewerGeneralTapType.secondaryTap:
         return false;
     }
@@ -201,6 +217,119 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   void _fitPage() {
     final page = _controller.pageNumber ?? 1;
     _controller.goTo(_controller.calcMatrixForFit(pageNumber: page));
+  }
+
+  void _onSelectionChanged(PdfTextSelection selection) {
+    final has = selection.hasSelectedText;
+    if (has == _hasSelection) return;
+    // Selecting text hides the chrome: the toolbar that matters now is the selection one, and two
+    // bars fighting over the bottom of the screen helps nobody.
+    setState(() {
+      _hasSelection = has;
+      if (has) {
+        _chromeTimer?.cancel();
+        _chromeVisible = false;
+      }
+    });
+  }
+
+  /// Turns the live selection into stored highlights.
+  ///
+  /// A selection that wraps across a page break produces one range per page, and each range is
+  /// stored separately - a highlight belongs to exactly one page, because that is the unit the
+  /// painter draws and the list screen navigates to.
+  Future<void> _commitHighlight(Color colour, HighlightStyle style) async {
+    if (!_controller.isReady) return;
+    final selection = _controller.textSelectionDelegate;
+    if (!selection.hasSelectedText) return;
+
+    final ranges = await selection.getSelectedTextRanges();
+    final annotations = ref.read(annotationRepositoryProvider);
+
+    for (final range in ranges) {
+      final rects = range
+          .enumerateFragmentBoundingRects()
+          .map((fragment) => fragment.bounds.toPageRect())
+          .toList(growable: false);
+      if (rects.isEmpty) continue;
+
+      await annotations.addHighlight(
+        documentId: widget.documentId,
+        pageNumber: range.pageNumber,
+        startIndex: range.start,
+        endIndex: range.end,
+        selectedText: range.text,
+        rects: rects,
+        colour: colour.toARGB32(),
+        style: style,
+      );
+    }
+
+    await selection.clearTextSelection();
+    if (mounted) setState(() => _hasSelection = false);
+  }
+
+  Future<void> _copySelection() async {
+    if (!_controller.isReady) return;
+    await _controller.textSelectionDelegate.copyTextSelection();
+    await _clearSelection();
+  }
+
+  Future<void> _clearSelection() async {
+    if (_controller.isReady) {
+      await _controller.textSelectionDelegate.clearTextSelection();
+    }
+    if (mounted) setState(() => _hasSelection = false);
+  }
+
+  /// Offers to remove a highlight when one is long-pressed.
+  Future<void> _removeHighlightAt(Offset documentPosition) async {
+    final hit = _controller.getPdfPageHitTestResult(
+      documentPosition,
+      useDocumentLayoutCoordinates: true,
+    );
+    if (hit == null) return;
+
+    final onPage = await ref
+        .read(annotationRepositoryProvider)
+        .highlightsForPage(widget.documentId, hit.page.pageNumber);
+
+    // Hit-tested in PDF points against the stored geometry, rather than against whatever was last
+    // painted - the same numbers that survive zoom and rotation.
+    final match = onPage.where(
+      (highlight) => highlight.rects.any(
+        (rect) => rect.contains(hit.offset.x, hit.offset.y),
+      ),
+    );
+    if (match.isEmpty || !mounted) return;
+
+    final highlight = match.first;
+    final remove = await confirm(
+      context,
+      title: 'Remove this highlight?',
+      message: highlight.selectedText,
+      confirmLabel: 'Remove',
+      destructive: true,
+    );
+    if (remove) {
+      await ref.read(annotationRepositoryProvider).deleteHighlight(highlight.id);
+    }
+  }
+
+  Future<void> _addNote() async {
+    _chromeTimer?.cancel();
+    final content = await promptForText(
+      context,
+      title: 'Note on page $_currentPage',
+      label: 'Note',
+      confirmLabel: 'Save',
+    );
+    if (content != null) {
+      await ref
+          .read(annotationRepositoryProvider)
+          .addNote(widget.documentId, _currentPage, content);
+    }
+    if (mounted) _scheduleHide();
   }
 
   Future<void> _toggleBookmark() async {
@@ -283,6 +412,39 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
               onTap: () {
                 Navigator.of(context).pop();
                 _promptForPage();
+              },
+            ),
+            const Divider(),
+            ListTile(
+              leading: const Icon(Icons.note_add_outlined),
+              title: Text('Add a note on page $_currentPage'),
+              onTap: () {
+                Navigator.of(context).pop();
+                _addNote();
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.bookmarks_outlined),
+              title: const Text('Bookmarks'),
+              onTap: () {
+                Navigator.of(context).pop();
+                context.push('/document/${widget.documentId}/bookmarks');
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.sticky_note_2_outlined),
+              title: const Text('Notes'),
+              onTap: () {
+                Navigator.of(context).pop();
+                context.push('/document/${widget.documentId}/notes');
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.highlight_alt_outlined),
+              title: const Text('Highlights'),
+              onTap: () {
+                Navigator.of(context).pop();
+                context.push('/document/${widget.documentId}/highlights');
               },
             ),
             const Divider(),
@@ -369,6 +531,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
             .value ??
         const [];
 
+    final highlights = ref.watch(documentHighlightsProvider(widget.documentId)).value
+        ?? const <Highlight>[];
+
     _applyOrientation(settings?.orientation ?? OrientationLock.auto);
     _applyBrightness(settings?.brightness);
 
@@ -398,7 +563,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
             return Stack(
               fit: StackFit.expand,
               children: [
-                _buildViewer(document, settings, gutter),
+                _buildViewer(document, settings, gutter, highlights),
                 ReaderChrome(
                   visible: _chromeVisible,
                   title: document.title,
@@ -408,12 +573,35 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                   hasNotesOnPage: notes.isNotEmpty,
                   onBack: () => context.pop(),
                   onToggleBookmark: _toggleBookmark,
-                  onSearch: () => _notYet('Searching inside a document'),
+                  onSearch: () {
+                    _chromeTimer?.cancel();
+                    setState(() {
+                      _searchOpen = true;
+                      _chromeVisible = false;
+                    });
+                  },
                   onSettings: () => ReaderSettingsSheet.show(context, widget.documentId),
                   onOverflow: () => _showOverflow(settings),
                   onPageSelected: _goToPage,
                   onTapIndicator: _promptForPage,
                 ),
+                if (_hasSelection)
+                  SelectionToolbar(
+                    onHighlight: _commitHighlight,
+                    onCopy: _copySelection,
+                    onDismiss: _clearSelection,
+                  ),
+                if (_searchOpen && _searcher != null)
+                  Align(
+                    alignment: Alignment.topCenter,
+                    child: SearchPanel(
+                      searcher: _searcher!,
+                      onClose: () {
+                        _searcher!.resetTextSearch();
+                        setState(() => _searchOpen = false);
+                      },
+                    ),
+                  ),
               ],
             );
           },
@@ -422,7 +610,12 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     );
   }
 
-  Widget _buildViewer(Document document, DocumentSetting? settings, Color gutter) {
+  Widget _buildViewer(
+    Document document,
+    DocumentSetting? settings,
+    Color gutter,
+    List<Highlight> highlights,
+  ) {
     final mode = settings?.pageMode ?? PageMode.continuous;
     final direction = settings?.readingDirection ?? ReadingDirection.vertical;
     final readerTheme = settings?.theme ?? ReaderThemeMode.light;
@@ -436,7 +629,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
       child: ReaderTheme.apply(
         mode: readerTheme,
         invertPages: settings?.invertPages ?? true,
-        child: _viewer(document, mode, direction, gutter),
+        child: _viewer(document, mode, direction, gutter, settings, highlights),
       ),
     );
   }
@@ -446,7 +639,11 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     PageMode mode,
     ReadingDirection direction,
     Color gutter,
+    DocumentSetting? settings,
+    List<Highlight> highlights,
   ) {
+    final searcher = _searcher;
+
     return PdfViewer.file(
       document.filePath,
       controller: _controller,
@@ -469,6 +666,20 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
         onPageChanged: _onPageChanged,
         onGeneralTap: _onTap,
         onInteractionEnd: mode == PageMode.single ? (_) => _snapToNearestPage() : null,
+        textSelectionParams: PdfTextSelectionParams(
+          // We draw our own toolbar - pdfrx's built-in menu only offers copy, and highlighting is
+          // the thing a reader actually reaches for.
+          showContextMenuAutomatically: false,
+          onTextSelectionChange: _onSelectionChanged,
+        ),
+        pagePaintCallbacks: [
+          buildHighlightPainter(
+            byPage: groupByPage(highlights),
+            themeMode: settings?.theme ?? ReaderThemeMode.light,
+            invertPages: settings?.invertPages ?? true,
+          ),
+          if (searcher != null) searcher.pageTextMatchPaintCallback,
+        ],
         loadingBannerBuilder: (context, bytes, total) =>
             const Center(child: CircularProgressIndicator()),
         errorBannerBuilder: (context, error, stackTrace, documentRef) => _ReaderError(
@@ -515,12 +726,6 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     return password;
   }
 
-  void _notYet(String what) {
-    _showChrome();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('$what is not built yet.')),
-    );
-  }
 }
 
 /// Shown when a document cannot be opened at all.
