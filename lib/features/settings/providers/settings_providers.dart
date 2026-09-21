@@ -24,7 +24,7 @@ final keepScreenOnPreferenceProvider = StreamProvider<bool>(
 
 /// Storage occupied by imported PDFs, shown in Settings.
 final storageUsedBytesProvider = FutureProvider.autoDispose<int>(
-  (ref) => ref.watch(pdfFileStoreProvider).usedBytes(),
+  (ref) => ref.watch(libraryStorageProvider).usedBytes(),
 );
 
 final metadataBackupProvider = Provider<MetadataBackup>(

@@ -7,7 +7,7 @@ import 'package:verengai/domain/services/library_actions.dart';
 final libraryActionsProvider = Provider<LibraryActions>(
   (ref) => LibraryActions(
     documents: ref.watch(documentRepositoryProvider),
-    store: ref.watch(pdfFileStoreProvider),
+    storage: ref.watch(libraryStorageProvider),
   ),
 );
 

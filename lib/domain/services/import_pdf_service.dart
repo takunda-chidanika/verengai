@@ -5,8 +5,9 @@ import 'package:path/path.dart' as p;
 import 'package:pdfrx/pdfrx.dart';
 
 import 'package:verengai/data/db/app_database.dart';
-import 'package:verengai/data/files/pdf_file_store.dart';
+import 'package:verengai/data/files/library_storage.dart';
 import 'package:verengai/data/repositories/document_repository.dart';
+import 'package:verengai/data/repositories/folder_repository.dart';
 
 /// What happened when a file was brought into the library.
 sealed class ImportResult {
@@ -46,10 +47,15 @@ class ImportFailed extends ImportResult {
 /// download or a `.pdf` that is really an HTML error page, and a file that fails it is removed again
 /// rather than left as an orphan on disk.
 class ImportPdfService {
-  ImportPdfService({required this.store, required this.documents});
+  ImportPdfService({
+    required this.storage,
+    required this.documents,
+    required this.folders,
+  });
 
-  final PdfFileStore store;
+  final LibraryStorage storage;
   final DocumentRepository documents;
+  final FolderRepository folders;
 
   Future<ImportResult> importFile(
     File source, {
@@ -62,7 +68,7 @@ class ImportPdfService {
 
     final String hash;
     try {
-      hash = await store.hashOf(source);
+      hash = await storage.hashOf(source);
     } on FileSystemException catch (error) {
       return ImportFailed('That file could not be read: ${error.message}');
     }
@@ -72,22 +78,32 @@ class ImportPdfService {
       return ImportDuplicate(existing.id, existing.title);
     }
 
-    final fileName = displayName ?? p.basename(source.path);
-    final stored = await store.store(source);
-
+    // Validated before anything moves. Under the old model a failure here deleted a copy the app
+    // had just made; now the file belongs to the user, and a truncated download must not cost them
+    // the original.
     final int pageCount;
     try {
-      pageCount = await _readPageCount(stored.path);
+      pageCount = await _readPageCount(source.path);
     } catch (error) {
-      // Nothing references the copy yet, so removing it leaves no trace of the failed import.
-      await store.delete(stored.path);
       return ImportFailed(_describe(error));
+    }
+
+    final fileName = displayName ?? p.basename(source.path);
+
+    final StoredPdf stored;
+    try {
+      final destination = await folders.directoryFor(folderId, storage);
+      stored = await storage.moveIn(source, destination, name: fileName);
+    } on StorageUnavailable catch (error) {
+      return ImportFailed(error.message);
+    } on FileSystemException catch (error) {
+      return ImportFailed('That file could not be moved: ${error.message}');
     }
 
     final id = await documents.create(
       DocumentsCompanion.insert(
         title: _titleFrom(fileName),
-        fileName: fileName,
+        fileName: p.basename(stored.path),
         filePath: stored.path,
         fileHash: stored.hash,
         fileSizeBytes: stored.sizeBytes,

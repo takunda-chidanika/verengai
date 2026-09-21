@@ -8,8 +8,9 @@ import 'package:verengai/domain/services/import_pdf_service.dart';
 
 final importServiceProvider = Provider<ImportPdfService>(
   (ref) => ImportPdfService(
-    store: ref.watch(pdfFileStoreProvider),
+    storage: ref.watch(libraryStorageProvider),
     documents: ref.watch(documentRepositoryProvider),
+    folders: ref.watch(folderRepositoryProvider),
   ),
 );
 

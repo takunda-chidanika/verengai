@@ -1,6 +1,9 @@
 import 'package:drift/drift.dart';
 
+import 'dart:io';
+
 import 'package:verengai/data/db/app_database.dart';
+import 'package:verengai/data/files/library_storage.dart';
 
 class FolderRepository {
   FolderRepository(this._db);
@@ -8,6 +11,28 @@ class FolderRepository {
   final AppDatabase _db;
 
   Stream<List<Folder>> watchAll() => _db.folderDao.watchAll();
+
+  /// The real directory a folder maps to, created if it is not there yet.
+  ///
+  /// Resolved by walking the folder's ancestors rather than trusting the stored path, so a folder
+  /// renamed on disk still lands in the right place - the tree is the truth, the column is a cache.
+  Future<Directory> directoryFor(int folderId, LibraryStorage storage) async {
+    final all = {for (final f in await _db.folderDao.allFolders()) f.id: f};
+    final segments = <String>[];
+    var current = all[folderId];
+    var guard = all.length + 1;
+    while (current != null && guard-- > 0) {
+      segments.insert(0, current.name);
+      final parent = current.parentId;
+      if (parent == null) break;
+      current = all[parent];
+    }
+    if (segments.isEmpty) return storage.inbox();
+
+    final directory = await storage.ensureDirectory(segments);
+    await _db.folderDao.setDirectoryPath(folderId, directory.path);
+    return directory;
+  }
 
   /// The folder unfiled documents belong to, created if it has somehow gone.
   ///

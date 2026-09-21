@@ -1,7 +1,7 @@
 import 'package:share_plus/share_plus.dart';
 
 import 'package:verengai/data/db/app_database.dart';
-import 'package:verengai/data/files/pdf_file_store.dart';
+import 'package:verengai/data/files/library_storage.dart';
 import 'package:verengai/data/repositories/document_repository.dart';
 
 /// Actions on a document that touch more than the database.
@@ -9,10 +9,10 @@ import 'package:verengai/data/repositories/document_repository.dart';
 /// Deleting and sharing both need the row *and* the file, and a repository has no business knowing
 /// about the filesystem, so the pairing lives here.
 class LibraryActions {
-  LibraryActions({required this.documents, required this.store});
+  LibraryActions({required this.documents, required this.storage});
 
   final DocumentRepository documents;
-  final PdfFileStore store;
+  final LibraryStorage storage;
 
   /// Removes the document and the file behind it.
   ///
@@ -21,7 +21,7 @@ class LibraryActions {
   /// recoverable, a dangling entry is not.
   Future<void> delete(Document document) async {
     await documents.delete(document.id);
-    await store.delete(document.filePath);
+    await storage.delete(document.filePath);
   }
 
   /// Hands the original PDF to the system share sheet.

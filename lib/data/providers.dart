@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:verengai/data/db/app_database.dart';
-import 'package:verengai/data/files/pdf_file_store.dart';
+import 'package:verengai/data/files/library_storage.dart';
 import 'package:verengai/data/repositories/annotation_repository.dart';
 import 'package:verengai/data/repositories/document_repository.dart';
 import 'package:verengai/data/repositories/folder_repository.dart';
@@ -50,4 +50,4 @@ final preferenceRepositoryProvider = Provider<PreferenceRepository>(
   (ref) => PreferenceRepository(ref.watch(appDatabaseProvider)),
 );
 
-final pdfFileStoreProvider = Provider<PdfFileStore>((ref) => PdfFileStore());
+final libraryStorageProvider = Provider<LibraryStorage>((ref) => LibraryStorage());

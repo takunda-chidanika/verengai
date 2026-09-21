@@ -36,6 +36,10 @@ class FolderDao extends DatabaseAccessor<AppDatabase> with _$FolderDaoMixin {
 
   Future<int> insertFolder(FoldersCompanion entry) => into(folders).insert(entry);
 
+  Future<int> setDirectoryPath(int id, String path) =>
+      (update(folders)..where((f) => f.id.equals(id)))
+          .write(FoldersCompanion(directoryPath: Value(path)));
+
   Future<int> rename(int id, String name) =>
       (update(folders)..where((f) => f.id.equals(id)))
           .write(FoldersCompanion(name: Value(name)));
