@@ -7,6 +7,8 @@ import 'package:verengai/core/widgets/empty_state.dart';
 import 'package:verengai/data/db/app_database.dart';
 import 'package:verengai/data/providers.dart';
 import 'package:verengai/domain/models/library_query.dart';
+import 'package:verengai/domain/services/import_pdf_service.dart';
+import 'package:verengai/features/import/providers/import_controller.dart';
 import 'package:verengai/features/library/providers/folder_providers.dart';
 import 'package:verengai/features/library/providers/library_providers.dart';
 import 'package:verengai/features/library/widgets/document_actions_sheet.dart';
@@ -96,10 +98,17 @@ class FolderScreen extends ConsumerWidget {
           if (path.length > 1) _Breadcrumbs(path: path, current: folderId),
           Expanded(
             child: children.isEmpty && documents.isEmpty
-                ? const EmptyState(
+                ? EmptyState(
                     icon: Icons.folder_open_outlined,
                     title: 'This folder is empty',
-                    message: 'Move documents here from the library, or create a folder inside it.',
+                    message: 'Import a PDF straight into it, or create a folder inside it.',
+                    action: FilledButton.icon(
+                      onPressed: ref.watch(importControllerProvider)
+                          ? null
+                          : () => _import(context, ref),
+                      icon: const Icon(Icons.add),
+                      label: const Text('Import PDF'),
+                    ),
                   )
                 : ListView(
                     children: [
@@ -121,18 +130,62 @@ class FolderScreen extends ConsumerWidget {
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.small(
-        tooltip: 'New folder',
-        onPressed: () async {
-          final name = await promptForText(
-            context,
-            title: 'New folder',
-            label: 'Folder name',
-            confirmLabel: 'Create',
-          );
-          if (name != null) await folders.create(name, parentId: folderId);
-        },
-        child: const Icon(Icons.create_new_folder_outlined),
+      floatingActionButton: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          FloatingActionButton.small(
+            heroTag: 'folder-new',
+            tooltip: 'New folder',
+            onPressed: () async {
+              final name = await promptForText(
+                context,
+                title: 'New folder',
+                label: 'Folder name',
+                confirmLabel: 'Create',
+              );
+              if (name != null) await folders.create(name, parentId: folderId);
+            },
+            child: const Icon(Icons.create_new_folder_outlined),
+          ),
+          const SizedBox(height: 12),
+          FloatingActionButton.extended(
+            heroTag: 'folder-import',
+            onPressed:
+                ref.watch(importControllerProvider) ? null : () => _import(context, ref),
+            icon: const Icon(Icons.add),
+            label: const Text('Import PDF'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Imports into this folder rather than the library root.
+  Future<void> _import(BuildContext context, WidgetRef ref) async {
+    final results = await ref
+        .read(importControllerProvider.notifier)
+        .pickAndImport(folderId: folderId);
+    if (!context.mounted || results.isEmpty) return;
+
+    final added = results.whereType<ImportAdded>().length;
+    final duplicates = results.whereType<ImportDuplicate>().length;
+    final failed = results.whereType<ImportFailed>().toList();
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          switch ((added, duplicates, failed.length)) {
+            (1, 0, 0) => 'Added to this folder',
+            (0, 1, 0) => 'That document is already in your library',
+            (0, 0, 1) => failed.first.reason,
+            _ => [
+                if (added > 0) '$added added',
+                if (duplicates > 0) '$duplicates already there',
+                if (failed.isNotEmpty) '${failed.length} could not be read',
+              ].join(', '),
+          },
+        ),
       ),
     );
   }

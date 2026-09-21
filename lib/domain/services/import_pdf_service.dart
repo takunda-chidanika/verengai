@@ -51,7 +51,11 @@ class ImportPdfService {
   final PdfFileStore store;
   final DocumentRepository documents;
 
-  Future<ImportResult> importFile(File source, {String? displayName}) async {
+  Future<ImportResult> importFile(
+    File source, {
+    String? displayName,
+    int? folderId,
+  }) async {
     if (!source.existsSync()) {
       return const ImportFailed('That file is no longer available.');
     }
@@ -87,6 +91,7 @@ class ImportPdfService {
         filePath: stored.path,
         fileHash: stored.hash,
         fileSizeBytes: stored.sizeBytes,
+        folderId: Value(folderId),
         totalPages: Value(pageCount),
       ),
     );

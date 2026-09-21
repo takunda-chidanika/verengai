@@ -32,38 +32,96 @@ Future<bool> confirm(
 }
 
 /// A single-field text prompt, used for renaming and for creating folders.
+///
+/// Returns the trimmed text, or null if the user cancelled or left it empty.
 Future<String?> promptForText(
   BuildContext context, {
   required String title,
   String? initialValue,
   String label = 'Name',
   String confirmLabel = 'Save',
+  TextInputType? keyboardType,
+  bool obscureText = false,
 }) async {
-  final controller = TextEditingController(text: initialValue);
   final result = await showDialog<String>(
     context: context,
-    builder: (context) => AlertDialog(
-      title: Text(title),
+    barrierDismissible: !obscureText,
+    builder: (context) => _PromptDialog(
+      title: title,
+      initialValue: initialValue,
+      label: label,
+      confirmLabel: confirmLabel,
+      keyboardType: keyboardType,
+      obscureText: obscureText,
+    ),
+  );
+  final trimmed = result?.trim();
+  return (trimmed == null || trimmed.isEmpty) ? null : trimmed;
+}
+
+/// The prompt's body.
+///
+/// This is a widget rather than a controller built inside [promptForText] because of when Flutter
+/// tears things down. `showDialog` completes as soon as the route *starts* popping, while the exit
+/// animation is still running and the field is still painting - so disposing the controller at that
+/// point kills it a frame before its last use, which surfaces as "A TextEditingController was used
+/// after being disposed". A widget that owns its controller is disposed by the framework once the
+/// route is genuinely gone.
+class _PromptDialog extends StatefulWidget {
+  const _PromptDialog({
+    required this.title,
+    required this.initialValue,
+    required this.label,
+    required this.confirmLabel,
+    required this.keyboardType,
+    required this.obscureText,
+  });
+
+  final String title;
+  final String? initialValue;
+  final String label;
+  final String confirmLabel;
+  final TextInputType? keyboardType;
+  final bool obscureText;
+
+  @override
+  State<_PromptDialog> createState() => _PromptDialogState();
+}
+
+class _PromptDialogState extends State<_PromptDialog> {
+  late final TextEditingController _controller =
+      TextEditingController(text: widget.initialValue);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _submit() => Navigator.of(context).pop(_controller.text.trim());
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(widget.title),
       content: TextField(
-        controller: controller,
+        controller: _controller,
         autofocus: true,
-        textCapitalization: TextCapitalization.sentences,
-        decoration: InputDecoration(labelText: label),
-        onSubmitted: (value) => Navigator.of(context).pop(value.trim()),
+        keyboardType: widget.keyboardType,
+        obscureText: widget.obscureText,
+        textCapitalization: widget.obscureText
+            ? TextCapitalization.none
+            : TextCapitalization.sentences,
+        decoration: InputDecoration(labelText: widget.label),
+        onSubmitted: (_) => _submit(),
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
           child: const Text('Cancel'),
         ),
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(controller.text.trim()),
-          child: Text(confirmLabel),
-        ),
+        TextButton(onPressed: _submit, child: Text(widget.confirmLabel)),
       ],
-    ),
-  );
-  controller.dispose();
-  final trimmed = result?.trim();
-  return (trimmed == null || trimmed.isEmpty) ? null : trimmed;
+    );
+  }
 }

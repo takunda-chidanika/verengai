@@ -22,7 +22,8 @@ class ImportController extends Notifier<bool> {
   ///
   /// The picker is the Storage Access Framework, which hands back a readable copy without the app
   /// holding any storage permission - the reason Verengai asks for none at all.
-  Future<List<ImportResult>> pickAndImport() async {
+  /// [folderId] is where the documents land - null means the library root.
+  Future<List<ImportResult>> pickAndImport({int? folderId}) async {
     if (state) return const [];
     state = true;
     try {
@@ -39,7 +40,11 @@ class ImportController extends Notifier<bool> {
       for (final file in picked) {
         final path = file.path;
         if (path == null) continue;
-        results.add(await service.importFile(File(path), displayName: file.name));
+        results.add(await service.importFile(
+          File(path),
+          displayName: file.name,
+          folderId: folderId,
+        ));
       }
       return results;
     } finally {
@@ -48,12 +53,16 @@ class ImportController extends Notifier<bool> {
   }
 
   /// Imports a file handed over by another app through the share sheet.
-  Future<ImportResult> importIncoming(String path, {String? displayName}) async {
+  Future<ImportResult> importIncoming(
+    String path, {
+    String? displayName,
+    int? folderId,
+  }) async {
     state = true;
     try {
       return await ref
           .read(importServiceProvider)
-          .importFile(File(path), displayName: displayName);
+          .importFile(File(path), displayName: displayName, folderId: folderId);
     } finally {
       state = false;
     }

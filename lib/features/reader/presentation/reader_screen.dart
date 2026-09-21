@@ -171,7 +171,11 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with WidgetsBinding
       await controller.goToPage(pageNumber: target, duration: Duration.zero);
     } else {
       final saved = await ref.read(readingStateRepositoryProvider).load(widget.documentId);
-      if (saved != null) await recorder.restore(saved);
+      if (saved != null) {
+        await recorder.restore(saved);
+      } else {
+        _fitFirstView(document);
+      }
     }
 
     if (mounted) {
@@ -179,6 +183,18 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with WidgetsBinding
         _restored = true;
         _currentPage = controller.pageNumber ?? _currentPage;
       });
+    }
+  }
+
+  /// Chooses the opening zoom for a document being read for the first time.
+  ///
+  /// Fit-width is right for a portrait page and wrong for a landscape one: fitting a wide page to
+  /// the width leaves it taller than the screen, so it opens mid-page. Fitting the whole page shows
+  /// it as it was laid out.
+  void _fitFirstView(PdfDocument document) {
+    final first = document.pages.first;
+    if (first.width > first.height) {
+      _controller.goTo(_controller.calcMatrixForFit(pageNumber: 1), duration: Duration.zero);
     }
   }
 
@@ -393,33 +409,17 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with WidgetsBinding
 
   Future<void> _promptForPage() async {
     _chromeTimer?.cancel();
-    final controller = TextEditingController(text: '$_currentPage');
-    final page = await showDialog<int>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Go to page'),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          keyboardType: TextInputType.number,
-          decoration: InputDecoration(labelText: 'Page 1 to $_totalPages'),
-          onSubmitted: (value) => Navigator.of(context).pop(int.tryParse(value)),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(int.tryParse(controller.text)),
-            child: const Text('Go'),
-          ),
-        ],
-      ),
+    final entered = await promptForText(
+      context,
+      title: 'Go to page',
+      initialValue: '$_currentPage',
+      label: 'Page 1 to $_totalPages',
+      confirmLabel: 'Go',
+      keyboardType: TextInputType.number,
     );
-    controller.dispose();
+    final page = int.tryParse(entered ?? '');
     if (page != null) _goToPage(page);
-    _scheduleHide();
+    if (mounted) _scheduleHide();
   }
 
   Future<void> _showOverflow(DocumentSetting? settings) async {
@@ -713,12 +713,12 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with WidgetsBinding
         backgroundColor: gutter,
         margin: 12,
         layoutPages: PageLayouts.forMode(mode, direction),
-        // Fit-width is effectively the floor: nothing useful lies in zooming out past the page
-        // edges, and 6x is past the point where a scanned page turns to mush.
+        // The floor is whatever makes the page fit, not a fixed number. A flat 0.9 is still too
+        // zoomed in for a landscape page, which leaves it wider than the screen with no way to
+        // zoom out far enough to see it. 6x is past the point where a scanned page turns to mush.
         sizeDelegateProvider: const PdfViewerSizeDelegateProviderLegacy(
-          minScale: 0.9,
           maxScale: 6,
-          useAlternativeFitScaleAsMinScale: false,
+          useAlternativeFitScaleAsMinScale: true,
         ),
         // Caps PDFium's decoded-page cache so a long scanned book cannot exhaust memory.
         maxImageBytesCachedOnMemory: Verengai.maxPageCacheBytes,
@@ -757,35 +757,14 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with WidgetsBinding
   /// return null rather than an empty string, which would loop.
   Future<String?> _askForPassword() async {
     if (!mounted) return null;
-    final controller = TextEditingController();
-    final password = await showDialog<String>(
-      context: context,
-      barrierDismissible: false,
-      builder: (context) => AlertDialog(
-        title: const Text('Password required'),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          obscureText: true,
-          decoration: const InputDecoration(labelText: 'Document password'),
-          onSubmitted: (value) => Navigator.of(context).pop(value),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(controller.text),
-            child: const Text('Open'),
-          ),
-        ],
-      ),
+    return promptForText(
+      context,
+      title: 'Password required',
+      label: 'Document password',
+      confirmLabel: 'Open',
+      obscureText: true,
     );
-    controller.dispose();
-    return password;
   }
-
 }
 
 /// Shown when a document cannot be opened at all.

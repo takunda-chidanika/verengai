@@ -40,6 +40,7 @@ class MainActivity : FlutterActivity() {
         const val INCOMING_DIR = "incoming"
     }
 
+    private val tree = DocumentTreeChannel(this)
     private val worker = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
 
@@ -53,6 +54,7 @@ class MainActivity : FlutterActivity() {
         super.configureFlutterEngine(flutterEngine)
 
         DndChannel(this).register(flutterEngine.dartExecutor.binaryMessenger)
+        tree.register(flutterEngine.dartExecutor.binaryMessenger)
 
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, METHOD_CHANNEL)
             .setMethodCallHandler { call, result ->
@@ -106,7 +108,15 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        // super first: the Flutter delegate forwards results to plugins, and skipping it breaks
+        // every plugin that starts an activity.
+        super.onActivityResult(requestCode, resultCode, data)
+        tree.onActivityResult(requestCode, resultCode, data)
+    }
+
     override fun onDestroy() {
+        tree.closeAllHandles()
         worker.shutdown()
         super.onDestroy()
     }
