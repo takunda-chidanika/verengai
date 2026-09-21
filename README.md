@@ -48,19 +48,22 @@ able to update an installed copy again.
 
 Three decisions explain most of the codebase.
 
-**One optional special access, and no permissions otherwise.** Importing, reading and everything
-else need no Android permission at all - the picker, share sheet and app-private storage between
-them cover it. The single exception is opt-in: silencing notifications while reading requires Do Not
-Disturb access, granted once in system settings. It is off by default, the app is fully usable
-without it, it sets priority mode rather than total silence so alarms still fire, and the previous
-setting is restored when you leave the reader - including at the next launch if the app was killed
-while holding it.
+**Your documents live in a folder you can open.** Everything sits in `Verengai` at the top of
+internal storage, next to `Download` and `Documents`, arranged into the same folders you see in the
+app. One copy of each file, under its own name. Drop a PDF in with a file manager and it appears in
+the library; move one and the app follows it; delete one and the app says so rather than quietly
+losing your notes. Uninstalling no longer takes your documents with it.
 
-**Imported PDFs are copied, not referenced.** A share from Gmail or WhatsApp arrives as a
-`content://` URI whose read permission dies with the receiving activity, and a document picked
-through the system picker can vanish when its owning app clears data. Copying into app-private
-storage also means no storage permission is needed on any Android version. Files are named by the
-SHA-256 of their contents, which makes importing the same paper twice a no-op.
+A top-level folder like that needs **All files access**, which Android grants on a system screen.
+It is the app's one significant permission and it exists so the library is somewhere you control
+rather than somewhere only the app can reach. The second, entirely optional, is Do Not Disturb
+access for silencing notifications while reading - off by default, priority mode rather than total
+silence so alarms still fire, and always restored when you leave the reader.
+
+**Imports move rather than copy**, so there is only ever one copy of a file. A move verifies the
+written file before removing the original, because that original may be the only copy you have.
+Files are matched by the SHA-256 of their contents, which makes importing the same paper twice a
+no-op and lets the app recognise a file you have moved or renamed yourself.
 
 **Reading position is stored as a fraction, not an offset.** A page number plus a fraction of the
 page, plus zoom as a multiple of fit-width. Absolute layout coordinates shift when the device

@@ -819,6 +819,18 @@ without requiring instructions.
 
 User documents should remain locally stored unless the user explicitly shares them.
 
+**Amended during development.** Documents were originally kept in app-private storage, on the
+grounds that academic PDFs may contain unpublished research, personal notes, paid materials and
+confidential work. They now live in a `Verengai` folder on shared storage instead, so that the user
+can organise, back up and keep them independently of the application, and so that uninstalling does
+not destroy them.
+
+The trade is explicit: files in shared storage are readable by any application holding storage
+access, where app-private files were not. The judgement is that documents the user cannot see,
+move or keep are not meaningfully theirs, and that a reader which silently owns your library is a
+worse failure than one that puts it somewhere you control. This requires All files access, so the
+claim elsewhere in this document that the application requests no permissions no longer holds.
+
 ### Availability
 
 Core reading functionality should not depend on internet connectivity.

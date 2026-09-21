@@ -63,6 +63,9 @@ Future<void> bootstrap() async {
       unawaited(() async {
         try {
           final sync = container.read(librarySyncProvider);
+          // Anything still in the app's own storage from before the move comes across first,
+          // otherwise the scan would see those rows as having no file.
+          await sync.relocateLegacy();
           await sync.scan();
           await sync.watch();
         } catch (error) {

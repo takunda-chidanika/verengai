@@ -55,6 +55,56 @@ class LibrarySync {
   Timer? _debounce;
   bool _running = false;
 
+  /// Moves documents still living in app-private storage into the Verengai folder.
+  ///
+  /// Everything imported before the library moved out of the app's own storage is still where it
+  /// was. Those files are invisible to the user and would be lost on uninstall, so they are brought
+  /// across one at a time.
+  ///
+  /// Resumable by construction: progress is the row's own path, so a kill part way through simply
+  /// means the next launch carries on. Nothing is deleted until the copy has been verified, and a
+  /// row whose file has already gone is left for [scan] to mark missing rather than being dropped.
+  Future<int> relocateLegacy() async {
+    final Directory inbox;
+    try {
+      inbox = await storage.inbox();
+    } on StorageUnavailable {
+      return 0;
+    }
+
+    var moved = 0;
+    for (final document in await documents.all()) {
+      if (await storage.contains(document.filePath)) continue;
+
+      final source = File(document.filePath);
+      if (!source.existsSync()) continue;
+
+      try {
+        // Crosses a mount point, so this copies, verifies and only then removes the original.
+        final stored = await storage.moveIn(
+          source,
+          inbox,
+          name: p.basename(document.filePath),
+        );
+        await database.documentDao.updateFields(
+          document.id,
+          DocumentsCompanion(
+            filePath: Value(stored.path),
+            fileName: Value(p.basename(stored.path)),
+            folderId: Value(await folders.inboxId()),
+          ),
+        );
+        moved++;
+      } on StorageUnavailable {
+        // Verification failed, so the original is untouched. Left for the next launch.
+        continue;
+      } on FileSystemException {
+        continue;
+      }
+    }
+    return moved;
+  }
+
   /// Reconciles the database against the folder.
   Future<SyncResult> scan() async {
     if (_running) return const SyncResult();

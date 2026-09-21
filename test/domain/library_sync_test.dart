@@ -147,6 +147,48 @@ void main() {
     expect(await documents.all(), hasLength(1));
   });
 
+  test('brings documents across from the old app-private storage', () async {
+    // A document imported before the library moved out of the app's own storage.
+    final legacy = Directory.systemTemp.createTempSync('verengai-old');
+    final file = File(p.join(legacy.path, 'Porter.pdf'))..writeAsStringSync('old bytes');
+    final inbox = await FolderRepository(db).inboxId();
+    await documents.create(
+      DocumentsCompanion.insert(
+        title: 'Porter',
+        fileName: 'Porter.pdf',
+        filePath: file.path,
+        fileHash: 'legacy-hash',
+        fileSizeBytes: 9,
+        folderId: inbox,
+      ),
+    );
+
+    final moved = await sync.relocateLegacy();
+
+    expect(moved, 1);
+    final after = (await documents.all()).single;
+    expect(after.filePath, startsWith(workspace.path), reason: 'it now lives where the user can see it');
+    expect(file.existsSync(), isFalse, reason: 'one copy only');
+    legacy.deleteSync(recursive: true);
+  });
+
+  test('leaves a legacy document alone when its file has already gone', () async {
+    final inbox = await FolderRepository(db).inboxId();
+    await documents.create(
+      DocumentsCompanion.insert(
+        title: 'Vanished',
+        fileName: 'Vanished.pdf',
+        filePath: '/data/nowhere/Vanished.pdf',
+        fileHash: 'gone',
+        fileSizeBytes: 1,
+        folderId: inbox,
+      ),
+    );
+
+    expect(await sync.relocateLegacy(), 0);
+    expect(await documents.all(), hasLength(1), reason: 'the row and its notes survive');
+  });
+
   test('does not duplicate the Inbox folder on repeated scans', () async {
     drop(p.join('Inbox', 'Porter.pdf'));
     await sync.scan();

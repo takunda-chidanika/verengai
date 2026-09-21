@@ -149,12 +149,24 @@ Indexes: `Documents(folderId)`, `(status)`, `(lastOpenedAt desc)`, `(isFavourite
 `Folders(parentId)`; `(documentId, pageNumber)` on the three annotation tables; `ReadingSessions(documentId)`
 and `(startedAt)`.
 
-`schemaVersion = 1`. Schema snapshots are committed under `drift_schemas/` so any later change uses
-`dart run drift_dev make-migrations` and a `stepByStep` migration.
+`schemaVersion = 2`. Snapshots are committed under `drift_schemas/`; v1 was captured from the
+untouched source before the storage change, which is what makes the upgrade testable. v2 gives every
+document a folder - `folderId` is NOT NULL with `ON DELETE RESTRICT`, so deleting a folder row
+cannot take the user's files with it as a side effect - and adds a sibling-name unique index. A
+plain `UNIQUE(name, parent_id)` would not work, because SQLite treats NULLs as distinct and two
+top-level folders of the same name would both pass.
 
 ### The six decisions that matter
 
-**1. Imported PDFs are copied**, into `getApplicationDocumentsDirectory()/pdfs/<sha256>.pdf`.
+**1. Documents live in a folder the user owns**, at `<shared storage>/Verengai`, arranged into real
+directories mirroring the app's folders. Imports *move* rather than copy, so there is one copy of
+each file. The folder is the truth and the database is reconciled against it: a file dropped in is
+adopted, a file moved is recognised by its hash so the row and its annotations survive, and a file
+deleted marks the row missing rather than removing it. Watching the folder is best effort - shared
+storage is a FUSE mount where inotify does not reliably report other processes' writes - so the scan
+on launch and resume is the guarantee. This needs All files access; see §10.
+
+**1a. Previously:** PDFs were copied into `getApplicationDocumentsDirectory()/pdfs/<sha256>.pdf`.
 Share-sheet `content://` URIs from Gmail and WhatsApp are transient grants that die when the receiving
 activity finishes. Persistable SAF permissions only come from `ACTION_OPEN_DOCUMENT` and are revoked when
 the source app clears data or the file moves. `file_picker` already copies to cache, so referencing the
