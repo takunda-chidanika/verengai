@@ -21,6 +21,7 @@ import '../../../domain/services/reading_session_tracker.dart';
 import '../../../domain/services/reading_state_recorder.dart';
 import '../../document/providers/document_providers.dart';
 import '../../library/providers/folder_providers.dart';
+import '../../settings/providers/settings_providers.dart';
 import '../providers/reader_providers.dart';
 import '../widgets/highlight_painter.dart';
 import '../widgets/page_layouts.dart';
@@ -68,6 +69,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with WidgetsBinding
     WakelockPlus.enable();
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
     WidgetsBinding.instance.addObserver(this);
+    // Hiding the system bars only removes the status bar; a message still slides a banner over the
+    // page. This is what actually stops it, when the user has asked for it and granted the access.
+    unawaited(ref.read(focusModeProvider).engage());
     // Scrolling counts as the reader being present just as much as tapping does; without this a
     // long page read slowly would be judged idle.
     _controller.addListener(_onReaderActivity);
@@ -81,6 +85,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with WidgetsBinding
     WidgetsBinding.instance.removeObserver(this);
     _searcher?.dispose();
     unawaited(_tracker?.stop());
+    unawaited(ref.read(focusModeProvider).release());
     // Detached and flushed before the widget goes, so an ordinary back press still saves.
     unawaited(_recorder?.dispose());
     if (_appliedBrightness != null) {
@@ -104,8 +109,12 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with WidgetsBinding
         // Locking the screen arrives here too, which is how time in a pocket is kept out of the
         // reading total.
         _tracker?.pause();
+        // Leaving the app means you are not reading, and a phone left silent by an app that is no
+        // longer in front of you is a bug with no visible cause.
+        unawaited(ref.read(focusModeProvider).release());
       case AppLifecycleState.resumed:
         _tracker?.resume();
+        unawaited(ref.read(focusModeProvider).engage());
     }
   }
 

@@ -11,6 +11,12 @@ class PreferenceRepository {
   static const _libraryView = 'library_view';
   static const _librarySort = 'library_sort';
   static const _keepScreenOn = 'keep_screen_on';
+  static const _silenceWhileReading = 'silence_while_reading';
+
+  // Written before the interruption filter is touched and cleared once it is put back. If the app
+  // dies in between, these are what tell the next launch that the phone was left silenced.
+  static const _dndActive = 'dnd_active';
+  static const _dndPreviousFilter = 'dnd_previous_filter';
 
   Stream<AppThemeMode> watchAppTheme() => _db.preferenceDao
       .watch(_appTheme)
@@ -38,6 +44,34 @@ class PreferenceRepository {
 
   Future<void> setKeepScreenOn(bool value) =>
       _db.preferenceDao.write(_keepScreenOn, value.toString());
+
+  /// Whether to silence notifications while a document is open.
+  ///
+  /// Off by default. It needs a special access the user has to grant in system Settings, and an app
+  /// that quietly starts changing Do Not Disturb would be exactly the kind of presumption this one
+  /// is meant to avoid.
+  Stream<bool> watchSilenceWhileReading() =>
+      _db.preferenceDao.watch(_silenceWhileReading).map((v) => v == 'true');
+
+  Future<bool> silenceWhileReading() async =>
+      await _db.preferenceDao.read(_silenceWhileReading) == 'true';
+
+  Future<void> setSilenceWhileReading(bool value) =>
+      _db.preferenceDao.write(_silenceWhileReading, value.toString());
+
+  /// Records that the interruption filter has been changed, and what it was before.
+  Future<void> rememberDndChange(int previousFilter) async {
+    await _db.preferenceDao.write(_dndPreviousFilter, previousFilter.toString());
+    await _db.preferenceDao.write(_dndActive, 'true');
+  }
+
+  /// The filter to put back, or null when nothing is outstanding.
+  Future<int?> pendingDndRestore() async {
+    if (await _db.preferenceDao.read(_dndActive) != 'true') return null;
+    return int.tryParse(await _db.preferenceDao.read(_dndPreviousFilter) ?? '');
+  }
+
+  Future<void> clearDndChange() => _db.preferenceDao.write(_dndActive, 'false');
 
   /// Resolves a stored name back to its enum, tolerating a value written by an older build.
   static T? _parse<T extends Enum>(List<T> values, String? name) {

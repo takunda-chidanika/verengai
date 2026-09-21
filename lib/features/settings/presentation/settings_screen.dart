@@ -6,6 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../../core/platform/dnd_channel.dart';
+import '../../../core/widgets/confirm_dialog.dart';
 import '../../../data/providers.dart';
 import '../../../domain/models/enums.dart';
 import '../providers/settings_providers.dart';
@@ -18,6 +20,8 @@ class SettingsScreen extends ConsumerWidget {
     final theme = ref.watch(appThemeModeProvider).value ?? AppThemeMode.system;
     final keepScreenOn = ref.watch(keepScreenOnPreferenceProvider).value ?? true;
     final storage = ref.watch(storageUsedBytesProvider).value;
+    final silence = ref.watch(silenceWhileReadingProvider).value ?? false;
+    final hasDndAccess = ref.watch(dndAccessProvider).value ?? false;
     final preferences = ref.watch(preferenceRepositoryProvider);
 
     return Scaffold(
@@ -49,6 +53,31 @@ class SettingsScreen extends ConsumerWidget {
             title: const Text('Keep the screen on while reading'),
             subtitle: const Text('Stops the display dimming mid-page.'),
           ),
+
+          const Divider(),
+          const _SectionHeading('Focus'),
+          SwitchListTile(
+            value: silence,
+            onChanged: (value) => _setSilence(context, ref, value),
+            title: const Text('Silence notifications while reading'),
+            subtitle: Text(
+              silence && !hasDndAccess
+                  ? 'Waiting for Do Not Disturb access'
+                  : 'Alarms and your priority contacts still come through.',
+            ),
+          ),
+          if (silence && !hasDndAccess)
+            ListTile(
+              leading: const Icon(Icons.open_in_new),
+              title: const Text('Grant Do Not Disturb access'),
+              subtitle: const Text(
+                'Android only lets an app change this after you allow it in system settings.',
+              ),
+              onTap: () async {
+                await const DndChannel().openAccessSettings();
+                ref.invalidate(dndAccessProvider);
+              },
+            ),
 
           const Divider(),
           const _SectionHeading('Storage'),
@@ -97,6 +126,34 @@ class SettingsScreen extends ConsumerWidget {
         ],
       ),
     );
+  }
+
+  /// Turning this on is the only moment worth prompting for the access.
+  ///
+  /// The reader never asks: a permission dialog every time a document opens would be its own
+  /// distraction, which is precisely what the setting exists to prevent.
+  Future<void> _setSilence(BuildContext context, WidgetRef ref, bool value) async {
+    await ref.read(preferenceRepositoryProvider).setSilenceWhileReading(value);
+    if (!value) return;
+
+    if (await const DndChannel().hasAccess()) {
+      ref.invalidate(dndAccessProvider);
+      return;
+    }
+    if (!context.mounted) return;
+
+    final grant = await confirm(
+      context,
+      title: 'Allow Do Not Disturb?',
+      message: 'Android only lets Verengai silence notifications once you allow it in system '
+          'settings. Alarms and your priority contacts will still come through, and the setting '
+          'is put back the moment you leave the reader.',
+      confirmLabel: 'Open settings',
+    );
+    if (grant) {
+      await const DndChannel().openAccessSettings();
+      ref.invalidate(dndAccessProvider);
+    }
   }
 
   Future<void> _export(BuildContext context, WidgetRef ref) async {

@@ -22,6 +22,7 @@ for the design and [docs/TRACKER.md](docs/TRACKER.md) for build progress.
 - **Mark up** with bookmarks, page notes, and highlights or underlines in four colours.
 - **Search inside** a document, with a result list that jumps straight to the match.
 - **Track** progress, reading time, pages read, documents completed and a reading streak.
+- **Silence notifications** while a document is open, if you turn it on and grant the access.
 
 ## Building
 
@@ -46,6 +47,14 @@ able to update an installed copy again.
 ## Design notes
 
 Three decisions explain most of the codebase.
+
+**One optional special access, and no permissions otherwise.** Importing, reading and everything
+else need no Android permission at all - the picker, share sheet and app-private storage between
+them cover it. The single exception is opt-in: silencing notifications while reading requires Do Not
+Disturb access, granted once in system settings. It is off by default, the app is fully usable
+without it, it sets priority mode rather than total silence so alarms still fire, and the previous
+setting is restored when you leave the reader - including at the next launch if the app was killed
+while holding it.
 
 **Imported PDFs are copied, not referenced.** A share from Gmail or WhatsApp arrives as a
 `content://` URI whose read permission dies with the receiving activity, and a document picked

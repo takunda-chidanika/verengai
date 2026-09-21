@@ -19,6 +19,7 @@ Codegen throughout is `dart run build_runner build -d`.
 | 6 | 10 | Tracking | Complete |
 | 7 | 12 | Reliability and polish | Code complete, device checks pending |
 | 8 | 9 | Research evaluation | Instruments ready, study not run |
+| 9 | 7 | Focus mode | Complete, device checks pending |
 
 ---
 
@@ -188,3 +189,25 @@ protocol, instruments and data sheets are in [EVALUATION.md](EVALUATION.md).
 > **Gate 8** - a continuity proportion with a confidence interval, SUS scores, per-task performance,
 > a reliability log, and a thematic analysis that reports disconfirming cases rather than only the
 > flattering ones.
+
+---
+
+## Phase 9 — Focus mode
+
+Silencing notifications while reading, which BRD §29 implies but the original scope never covered.
+
+- [x] **P9-01** `DndChannel.kt`: method channel for access check, settings intent, read and set
+      interruption filter. Registered from `MainActivity`.
+- [x] **P9-02** `dnd_channel.dart`: Dart half, degrading to a safe answer rather than throwing.
+- [x] **P9-03** `FocusMode` service: engage, release, and crash recovery through the `Preferences`
+      table.
+- [x] **P9-04** Preferences: `silenceWhileReading`, plus the internal flag and previous filter.
+- [x] **P9-05** Reader wiring: engage on open and resume, release on close and on background.
+- [x] **P9-06** Settings: toggle, access status, and the one prompt that opens the system screen.
+- [x] **P9-07** Bootstrap recovery, so a crash cannot leave the phone silent.
+- [ ] **P9-08** Device check: enable it, open a document, message yourself - no banner. Leave the
+      reader, message again - banner returns. Set a one-minute alarm and confirm it still fires.
+      Force-stop mid-read, relaunch, confirm notifications are back.
+
+> **Gate 9** - notifications are suppressed only while a document is open, alarms are never
+> suppressed, and no crash or force-stop can leave the filter changed.

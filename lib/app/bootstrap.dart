@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pdfrx/pdfrx.dart';
 
 import '../data/providers.dart';
+import '../features/settings/providers/settings_providers.dart';
 import 'app.dart';
 
 /// Starts the app.
@@ -32,6 +33,18 @@ Future<void> bootstrap() async {
           return 0;
         }),
       );
+
+      // If the app died while holding the phone silent, put the interruption filter back. Nothing
+      // on screen would otherwise explain why notifications had stopped arriving.
+      unawaited(() async {
+        try {
+          if (await container.read(focusModeProvider).recoverIfNeeded()) {
+            debugPrint('Verengai: restored an interruption filter left over from a crash');
+          }
+        } catch (error) {
+          debugPrint('Verengai: could not restore the interruption filter: $error');
+        }
+      }());
 
       FlutterError.onError = (details) {
         FlutterError.presentError(details);

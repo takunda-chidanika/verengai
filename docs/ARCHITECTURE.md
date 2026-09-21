@@ -345,3 +345,32 @@ cold-start share.
 | Single-page pinch-zoom fights page snapping | Snap only on `onInteractionEnd`; free pan unlocks above 1.05x zoom |
 | Background process death loses state | Flush on `inactive`, immediate page-change writes, orphan-session repair, `restorationScopeId`; verified with "Don't keep activities" |
 | First Gradle build needs the network for PDFium | Documented in the README; cached in `~/.gradle` afterwards |
+
+
+---
+
+## 9. Focus mode
+
+BRD §29 asks for a reading experience that is "completely distraction-free". The immersive full
+screen only removes the status bar; a message still slides a banner over the page. Stopping that
+means moving Android's interruption filter, which requires Do Not Disturb policy access.
+
+Three rules, all about not harming the user:
+
+1. **Priority, never total silence.** `INTERRUPTION_FILTER_PRIORITY` honours the user's own Do Not
+   Disturb rules, so alarms and starred contacts still get through. `NONE` would mean a PDF reader
+   could make someone sleep through an alarm.
+2. **It never outlives a reading session.** Released on reader exit and on
+   `paused`/`hidden`/`detached`. A phone left silent by an app that is no longer in front of you is
+   a bug with no visible cause.
+3. **A crash must not leave it on.** The previous filter is written to `Preferences` *before* the
+   change; `bootstrap()` restores it at the next launch if the flag is still set.
+
+If the user is already in Do Not Disturb by their own choice, Verengai leaves it alone rather than
+taking it over and handing back the wrong state later. Access can be revoked at any moment without
+the app being told, so every operation re-checks and treats refusal as ordinary rather than as an
+error.
+
+`DndChannel.kt` only moves the filter. Deciding whether to, remembering what it was and putting it
+back are Dart's job in `FocusMode`, because those decisions need the user's preference and have to
+survive process death.

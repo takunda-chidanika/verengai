@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../data/providers.dart';
 import '../../../domain/models/enums.dart';
+import '../../../core/platform/dnd_channel.dart';
+import '../../../domain/services/focus_mode.dart';
 import '../../../domain/services/metadata_backup.dart';
 
 final appThemeModeProvider = StreamProvider<AppThemeMode>(
@@ -31,4 +33,22 @@ final metadataBackupProvider = Provider<MetadataBackup>(
     documents: ref.watch(documentRepositoryProvider),
     annotations: ref.watch(annotationRepositoryProvider),
   ),
+);
+
+/// Silences notifications while reading. Held for the app's lifetime because the reader engages it
+/// and the lifecycle hooks release it, and both need the same instance.
+final focusModeProvider = Provider<FocusMode>(
+  (ref) => FocusMode(preferences: ref.watch(preferenceRepositoryProvider)),
+);
+
+final silenceWhileReadingProvider = StreamProvider<bool>(
+  (ref) => ref.watch(preferenceRepositoryProvider).watchSilenceWhileReading(),
+);
+
+/// Whether Android has granted Do Not Disturb access.
+///
+/// Refreshed rather than cached: the user grants it on a system screen and comes back, so the
+/// Settings page has to re-ask when it is next looked at.
+final dndAccessProvider = FutureProvider.autoDispose<bool>(
+  (ref) => const DndChannel().hasAccess(),
 );
