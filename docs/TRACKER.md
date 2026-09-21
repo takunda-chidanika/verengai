@@ -18,6 +18,7 @@ Codegen throughout is `dart run build_runner build -d`.
 | 5 | 14 | Reading tools | Code complete, device checks pending |
 | 6 | 10 | Tracking | Complete |
 | 7 | 12 | Reliability and polish | Code complete, device checks pending |
+| 8 | 9 | Research evaluation | Instruments ready, study not run |
 
 ---
 
@@ -163,3 +164,27 @@ Codegen throughout is `dart run build_runner build -d`.
 - [ ] **P7-12** Final Definition-of-Done walk-through from BRD §40, run in aeroplane mode. **Pending:** needs a build on the device.
 
 > **Gate 7** — `flutter analyze` clean, `flutter test` green, and the release APK passes the §40 walk-through end to end with no network.
+
+---
+
+## Phase 8 — Research evaluation
+
+BRD §39 Phase 8 and §37. Not code: this is the MTech study the software exists to support. The
+protocol, instruments and data sheets are in [EVALUATION.md](EVALUATION.md).
+
+- [x] **P8-01** Write the evaluation protocol: design, tasks, measures, procedure, analysis plan.
+- [x] **P8-02** Prepare the instruments: SUS items and scoring, satisfaction items, interview
+      prompts, per-participant data sheet.
+- [x] **P8-03** Name the threats to validity, including the researcher being the developer.
+- [ ] **P8-04** Add in-app instrumentation for the §37 technical-reliability metrics: crashes,
+      failed opens, lost reading states, rendering errors. Local only, no analytics, and off unless
+      the user turns it on. _(blocked on the APK build finishing before `lib/` is edited)_
+- [ ] **P8-05** Obtain ethical approval. _(external, must precede recruitment)_
+- [ ] **P8-06** Recruit 10-15 postgraduate participants.
+- [ ] **P8-07** Run Session 1 with each participant.
+- [ ] **P8-08** Run Session 2 after a 3-7 day gap - this is the one that tests continuity.
+- [ ] **P8-09** Analyse and write up findings against the §37 metrics.
+
+> **Gate 8** - a continuity proportion with a confidence interval, SUS scores, per-task performance,
+> a reliability log, and a thematic analysis that reports disconfirming cases rather than only the
+> flattering ones.
