@@ -1,19 +1,496 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:pdfrx/pdfrx.dart';
+import 'package:wakelock_plus/wakelock_plus.dart';
 
-import '../../../core/widgets/pending_screen.dart';
+import '../../../core/constants.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../data/db/app_database.dart';
+import '../../../data/providers.dart';
+import '../../../domain/models/enums.dart';
+import '../providers/reader_providers.dart';
+import '../widgets/page_layouts.dart';
+import '../widgets/reader_chrome.dart';
 
-/// The reader - the core of the product, built in Phase 2 and made to remember its place in
-/// Phase 3.
-class ReaderScreen extends ConsumerWidget {
+/// The reading surface.
+///
+/// BRD section 14 asks for maximum reading area with minimum interference, so the page fills the
+/// screen, the system bars are hidden, and the controls stay out of the way until tapped for.
+class ReaderScreen extends ConsumerStatefulWidget {
   const ReaderScreen({super.key, required this.documentId, this.initialPage});
 
   final int documentId;
+
+  /// Set when arriving from a bookmark or a search result.
   final int? initialPage;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => const PendingScreen(
-        title: 'Reader',
-        note: 'The PDF reader arrives in Phase 2.',
-      );
+  ConsumerState<ReaderScreen> createState() => _ReaderScreenState();
+}
+
+class _ReaderScreenState extends ConsumerState<ReaderScreen> {
+  final _controller = PdfViewerController();
+
+  Timer? _chromeTimer;
+  bool _chromeVisible = true;
+  int _currentPage = 1;
+  int _totalPages = 0;
+  OrientationLock _appliedOrientation = OrientationLock.auto;
+
+  @override
+  void initState() {
+    super.initState();
+    // A reader that lets the screen time out mid-paragraph is a reader people stop trusting.
+    WakelockPlus.enable();
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+    _scheduleHide();
+  }
+
+  @override
+  void dispose() {
+    _chromeTimer?.cancel();
+    WakelockPlus.disable();
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    SystemChrome.setPreferredOrientations(DeviceOrientation.values);
+    super.dispose();
+  }
+
+  // --- chrome ----------------------------------------------------------------------------------
+
+  void _scheduleHide() {
+    _chromeTimer?.cancel();
+    _chromeTimer = Timer(Verengai.chromeAutoHide, () {
+      if (mounted) setState(() => _chromeVisible = false);
+    });
+  }
+
+  void _showChrome() {
+    setState(() => _chromeVisible = true);
+    _scheduleHide();
+  }
+
+  void _toggleChrome() {
+    _chromeTimer?.cancel();
+    setState(() => _chromeVisible = !_chromeVisible);
+    if (_chromeVisible) _scheduleHide();
+  }
+
+  // --- viewer callbacks ------------------------------------------------------------------------
+
+  void _onViewerReady(PdfDocument document, PdfViewerController controller) {
+    _totalPages = document.pages.length;
+    _currentPage = controller.pageNumber ?? 1;
+
+    // The page count is only knowable once the document is open, and progress depends on it.
+    final known = ref.read(readerDocumentProvider(widget.documentId)).value?.totalPages ?? 0;
+    if (known != _totalPages) {
+      ref.read(documentRepositoryProvider).setTotalPages(widget.documentId, _totalPages);
+    }
+
+    final target = widget.initialPage;
+    if (target != null && target >= 1 && target <= _totalPages) {
+      controller.goToPage(pageNumber: target, duration: Duration.zero);
+    }
+
+    if (mounted) setState(() {});
+  }
+
+  void _onPageChanged(int? page) {
+    if (page == null || page == _currentPage) return;
+    setState(() => _currentPage = page);
+  }
+
+  /// Single tap toggles the controls; double tap zooms.
+  bool _onTap(
+    BuildContext context,
+    PdfViewerController controller,
+    PdfViewerGeneralTapHandlerDetails details,
+  ) {
+    switch (details.type) {
+      case PdfViewerGeneralTapType.tap:
+        _toggleChrome();
+        return true;
+      case PdfViewerGeneralTapType.doubleTap:
+        _toggleZoom(details.documentPosition);
+        return true;
+      case PdfViewerGeneralTapType.longPress:
+      case PdfViewerGeneralTapType.secondaryTap:
+        return false;
+    }
+  }
+
+  /// Settles on whole pages in single-page mode.
+  ///
+  /// Snapping during the gesture would fight the finger, so it happens once the interaction ends -
+  /// and only near fit scale, because a reader who has zoomed in to read a figure is panning within
+  /// a page, not trying to turn it.
+  void _snapToNearestPage() {
+    if (!_controller.isReady) return;
+    final page = _controller.pageNumber;
+    if (page == null) return;
+
+    final fitWidth = _controller.calcMatrixFitWidthForPage(pageNumber: page);
+    if (fitWidth != null && _controller.currentZoom > fitWidth.zoom * 1.05) return;
+
+    _controller.goToPage(pageNumber: page, anchor: PdfPageAnchor.topCenter);
+  }
+
+  /// Double tap alternates between fit-width and twice that, centred on what was tapped.
+  ///
+  /// Zooming to a fixed multiple of *fit width* rather than an absolute scale means the gesture
+  /// behaves the same on a phone and on a tablet, and on a paperback-sized page or an A4 one.
+  void _toggleZoom(Offset documentPosition) {
+    if (!_controller.isReady) return;
+    final page = _controller.pageNumber ?? 1;
+    final fitWidth = _controller.calcMatrixFitWidthForPage(pageNumber: page);
+    if (fitWidth == null) return;
+
+    final fitZoom = fitWidth.zoom;
+    if (_controller.currentZoom > fitZoom * 1.05) {
+      _controller.goTo(fitWidth);
+    } else {
+      _controller.goTo(_controller.calcMatrixFor(documentPosition, zoom: fitZoom * 2));
+    }
+  }
+
+  // --- actions ---------------------------------------------------------------------------------
+
+  void _goToPage(int page) {
+    _controller.goToPage(pageNumber: page.clamp(1, _totalPages == 0 ? 1 : _totalPages));
+    _showChrome();
+  }
+
+  void _fitWidth() {
+    final page = _controller.pageNumber ?? 1;
+    _controller.goTo(_controller.calcMatrixFitWidthForPage(pageNumber: page));
+  }
+
+  void _fitPage() {
+    final page = _controller.pageNumber ?? 1;
+    _controller.goTo(_controller.calcMatrixForFit(pageNumber: page));
+  }
+
+  Future<void> _toggleBookmark() async {
+    final added = await ref
+        .read(annotationRepositoryProvider)
+        .toggleBookmark(widget.documentId, _currentPage);
+    if (!mounted) return;
+    _showChrome();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(added ? 'Bookmarked page $_currentPage' : 'Bookmark removed'),
+        duration: const Duration(seconds: 2),
+      ),
+    );
+  }
+
+  Future<void> _promptForPage() async {
+    _chromeTimer?.cancel();
+    final controller = TextEditingController(text: '$_currentPage');
+    final page = await showDialog<int>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Go to page'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          keyboardType: TextInputType.number,
+          decoration: InputDecoration(labelText: 'Page 1 to $_totalPages'),
+          onSubmitted: (value) => Navigator.of(context).pop(int.tryParse(value)),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(int.tryParse(controller.text)),
+            child: const Text('Go'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (page != null) _goToPage(page);
+    _scheduleHide();
+  }
+
+  Future<void> _showOverflow(DocumentSetting? settings) async {
+    _chromeTimer?.cancel();
+    final reading = ref.read(readingStateRepositoryProvider);
+    final mode = settings?.pageMode ?? PageMode.continuous;
+    final direction = settings?.readingDirection ?? ReadingDirection.vertical;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.fit_screen_outlined),
+              title: const Text('Fit page'),
+              onTap: () {
+                Navigator.of(context).pop();
+                _fitPage();
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.width_normal_outlined),
+              title: const Text('Fit width'),
+              onTap: () {
+                Navigator.of(context).pop();
+                _fitWidth();
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.numbers_outlined),
+              title: const Text('Go to page'),
+              onTap: () {
+                Navigator.of(context).pop();
+                _promptForPage();
+              },
+            ),
+            const Divider(),
+            SwitchListTile(
+              secondary: const Icon(Icons.auto_stories_outlined),
+              title: const Text('One page at a time'),
+              subtitle: const Text('Instead of a continuous scroll'),
+              value: mode == PageMode.single,
+              onChanged: (single) {
+                Navigator.of(context).pop();
+                reading.setPageMode(
+                  widget.documentId,
+                  single ? PageMode.single : PageMode.continuous,
+                );
+              },
+            ),
+            SwitchListTile(
+              secondary: const Icon(Icons.swap_horiz),
+              title: const Text('Turn pages sideways'),
+              value: direction == ReadingDirection.horizontal,
+              onChanged: (horizontal) {
+                Navigator.of(context).pop();
+                reading.setReadingDirection(
+                  widget.documentId,
+                  horizontal ? ReadingDirection.horizontal : ReadingDirection.vertical,
+                );
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+    if (mounted) _scheduleHide();
+  }
+
+  /// Applies the document's orientation preference, and only when it actually changes - calling
+  /// into SystemChrome on every rebuild would fight the device's own rotation handling.
+  void _applyOrientation(OrientationLock lock) {
+    if (lock == _appliedOrientation) return;
+    _appliedOrientation = lock;
+    SystemChrome.setPreferredOrientations(switch (lock) {
+      OrientationLock.auto => DeviceOrientation.values,
+      OrientationLock.portrait => const [
+          DeviceOrientation.portraitUp,
+          DeviceOrientation.portraitDown,
+        ],
+      OrientationLock.landscape => const [
+          DeviceOrientation.landscapeLeft,
+          DeviceOrientation.landscapeRight,
+        ],
+    });
+  }
+
+  // --- build -----------------------------------------------------------------------------------
+
+  @override
+  Widget build(BuildContext context) {
+    final documentAsync = ref.watch(readerDocumentProvider(widget.documentId));
+    final settings = ref.watch(readerSettingsProvider(widget.documentId)).value;
+    final bookmark = ref
+        .watch(pageBookmarkProvider(
+          (documentId: widget.documentId, pageNumber: _currentPage),
+        ))
+        .value;
+    final notes = ref
+            .watch(pageNotesProvider(
+              (documentId: widget.documentId, pageNumber: _currentPage),
+            ))
+            .value ??
+        const [];
+
+    _applyOrientation(settings?.orientation ?? OrientationLock.auto);
+
+    // The reader carries its own theme regardless of the app's, because the page is the subject and
+    // the surround should stay out of the way.
+    final readerTheme = settings?.theme ?? ReaderThemeMode.light;
+    final gutter = AppTheme.readerGutter(readerTheme);
+
+    return Theme(
+      data: AppTheme.of(readerTheme),
+      child: Scaffold(
+        backgroundColor: gutter,
+        body: documentAsync.when(
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (error, _) => _ReaderError(
+            message: 'This document could not be loaded.',
+            detail: '$error',
+            onBack: () => context.pop(),
+          ),
+          data: (document) {
+            if (document == null) {
+              return _ReaderError(
+                message: 'This document is no longer in your library.',
+                onBack: () => context.pop(),
+              );
+            }
+            return Stack(
+              fit: StackFit.expand,
+              children: [
+                _buildViewer(document, settings, gutter),
+                ReaderChrome(
+                  visible: _chromeVisible,
+                  title: document.title,
+                  currentPage: _currentPage,
+                  totalPages: _totalPages,
+                  isBookmarked: bookmark != null,
+                  hasNotesOnPage: notes.isNotEmpty,
+                  onBack: () => context.pop(),
+                  onToggleBookmark: _toggleBookmark,
+                  onSearch: () => _notYet('Searching inside a document'),
+                  onSettings: () => _notYet('Reading settings'),
+                  onOverflow: () => _showOverflow(settings),
+                  onPageSelected: _goToPage,
+                  onTapIndicator: _promptForPage,
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _buildViewer(Document document, DocumentSetting? settings, Color gutter) {
+    final mode = settings?.pageMode ?? PageMode.continuous;
+    final direction = settings?.readingDirection ?? ReadingDirection.vertical;
+
+    return PdfViewer.file(
+      document.filePath,
+      controller: _controller,
+      passwordProvider: _askForPassword,
+      initialPageNumber: widget.initialPage ?? document.currentPage,
+      params: PdfViewerParams(
+        backgroundColor: gutter,
+        margin: 12,
+        layoutPages: PageLayouts.forMode(mode, direction),
+        // Fit-width is effectively the floor: nothing useful lies in zooming out past the page
+        // edges, and 6x is past the point where a scanned page turns to mush.
+        sizeDelegateProvider: const PdfViewerSizeDelegateProviderLegacy(
+          minScale: 0.9,
+          maxScale: 6,
+          useAlternativeFitScaleAsMinScale: false,
+        ),
+        // Caps PDFium's decoded-page cache so a long scanned book cannot exhaust memory.
+        maxImageBytesCachedOnMemory: Verengai.maxPageCacheBytes,
+        onViewerReady: _onViewerReady,
+        onPageChanged: _onPageChanged,
+        onGeneralTap: _onTap,
+        onInteractionEnd: mode == PageMode.single ? (_) => _snapToNearestPage() : null,
+        loadingBannerBuilder: (context, bytes, total) =>
+            const Center(child: CircularProgressIndicator()),
+        errorBannerBuilder: (context, error, stackTrace, documentRef) => _ReaderError(
+          message: 'This file could not be opened.',
+          detail: '$error',
+          onBack: () => context.pop(),
+        ),
+      ),
+    );
+  }
+
+  /// Prompts for a password when the PDF is encrypted.
+  ///
+  /// pdfrx calls this repeatedly until it returns a working password or null, so cancelling has to
+  /// return null rather than an empty string, which would loop.
+  Future<String?> _askForPassword() async {
+    if (!mounted) return null;
+    final controller = TextEditingController();
+    final password = await showDialog<String>(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => AlertDialog(
+        title: const Text('Password required'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          obscureText: true,
+          decoration: const InputDecoration(labelText: 'Document password'),
+          onSubmitted: (value) => Navigator.of(context).pop(value),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(controller.text),
+            child: const Text('Open'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    return password;
+  }
+
+  void _notYet(String what) {
+    _showChrome();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('$what is not built yet.')),
+    );
+  }
+}
+
+/// Shown when a document cannot be opened at all.
+class _ReaderError extends StatelessWidget {
+  const _ReaderError({required this.message, this.detail, required this.onBack});
+
+  final String message;
+  final String? detail;
+  final VoidCallback onBack;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.error_outline, size: 48, color: theme.colorScheme.error),
+            const SizedBox(height: 16),
+            Text(message, style: theme.textTheme.titleMedium, textAlign: TextAlign.center),
+            if (detail != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                detail!,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodySmall
+                    ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+              ),
+            ],
+            const SizedBox(height: 24),
+            FilledButton(onPressed: onBack, child: const Text('Back to library')),
+          ],
+        ),
+      ),
+    );
+  }
 }

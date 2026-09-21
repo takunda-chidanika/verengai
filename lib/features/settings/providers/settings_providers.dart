@@ -1,26 +1,25 @@
-import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../data/providers.dart';
 import '../../../domain/models/enums.dart';
 
-part 'settings_providers.g.dart';
+final appThemeModeProvider = StreamProvider<AppThemeMode>(
+  (ref) => ref.watch(preferenceRepositoryProvider).watchAppTheme(),
+);
 
-@riverpod
-Stream<AppThemeMode> appThemeMode(Ref ref) =>
-    ref.watch(preferenceRepositoryProvider).watchAppTheme();
+final libraryViewPreferenceProvider = StreamProvider<LibraryView>(
+  (ref) => ref.watch(preferenceRepositoryProvider).watchLibraryView(),
+);
 
-@riverpod
-Stream<LibraryView> libraryViewPreference(Ref ref) =>
-    ref.watch(preferenceRepositoryProvider).watchLibraryView();
+final librarySortPreferenceProvider = StreamProvider<LibrarySort>(
+  (ref) => ref.watch(preferenceRepositoryProvider).watchLibrarySort(),
+);
 
-@riverpod
-Stream<LibrarySort> librarySortPreference(Ref ref) =>
-    ref.watch(preferenceRepositoryProvider).watchLibrarySort();
-
-@riverpod
-Stream<bool> keepScreenOnPreference(Ref ref) =>
-    ref.watch(preferenceRepositoryProvider).watchKeepScreenOn();
+final keepScreenOnPreferenceProvider = StreamProvider<bool>(
+  (ref) => ref.watch(preferenceRepositoryProvider).watchKeepScreenOn(),
+);
 
 /// Storage occupied by imported PDFs, shown in Settings.
-@riverpod
-Future<int> storageUsedBytes(Ref ref) => ref.watch(pdfFileStoreProvider).usedBytes();
+final storageUsedBytesProvider = FutureProvider.autoDispose<int>(
+  (ref) => ref.watch(pdfFileStoreProvider).usedBytes(),
+);

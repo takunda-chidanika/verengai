@@ -1,4 +1,4 @@
-import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'db/app_database.dart';
 import 'files/pdf_file_store.dart';
@@ -9,44 +9,45 @@ import 'repositories/preference_repository.dart';
 import 'repositories/reading_state_repository.dart';
 import 'repositories/session_repository.dart';
 
-part 'providers.g.dart';
-
 /// The data layer's wiring, all in one place.
 ///
-/// Every provider here is kept alive for the life of the app. They wrap a single database
-/// connection and a handful of stateless repositories; letting them dispose when the last screen
-/// looks away would mean tearing down and reopening SQLite as the user moves between tabs.
+/// These are written by hand rather than generated. drift and riverpod_generator both emit `.g.part`
+/// fragments that source_gen merges afterwards, so a generated provider cannot name a drift row
+/// class - `Document` and friends do not exist yet when riverpod_generator runs. Most providers in
+/// this app expose exactly those types, so hand-writing all of them keeps one consistent style
+/// instead of splitting the codebase between two.
+///
+/// Everything here outlives the widget tree: they wrap a single database connection and a handful of
+/// stateless repositories, and tearing SQLite down each time the user changes tab would be absurd.
 
-@Riverpod(keepAlive: true)
-AppDatabase appDatabase(Ref ref) {
+final appDatabaseProvider = Provider<AppDatabase>((ref) {
   final database = AppDatabase();
   ref.onDispose(database.close);
   return database;
-}
+});
 
-@Riverpod(keepAlive: true)
-DocumentRepository documentRepository(Ref ref) =>
-    DocumentRepository(ref.watch(appDatabaseProvider));
+final documentRepositoryProvider = Provider<DocumentRepository>(
+  (ref) => DocumentRepository(ref.watch(appDatabaseProvider)),
+);
 
-@Riverpod(keepAlive: true)
-FolderRepository folderRepository(Ref ref) =>
-    FolderRepository(ref.watch(appDatabaseProvider));
+final folderRepositoryProvider = Provider<FolderRepository>(
+  (ref) => FolderRepository(ref.watch(appDatabaseProvider)),
+);
 
-@Riverpod(keepAlive: true)
-AnnotationRepository annotationRepository(Ref ref) =>
-    AnnotationRepository(ref.watch(appDatabaseProvider));
+final annotationRepositoryProvider = Provider<AnnotationRepository>(
+  (ref) => AnnotationRepository(ref.watch(appDatabaseProvider)),
+);
 
-@Riverpod(keepAlive: true)
-ReadingStateRepository readingStateRepository(Ref ref) =>
-    ReadingStateRepository(ref.watch(appDatabaseProvider));
+final readingStateRepositoryProvider = Provider<ReadingStateRepository>(
+  (ref) => ReadingStateRepository(ref.watch(appDatabaseProvider)),
+);
 
-@Riverpod(keepAlive: true)
-SessionRepository sessionRepository(Ref ref) =>
-    SessionRepository(ref.watch(appDatabaseProvider));
+final sessionRepositoryProvider = Provider<SessionRepository>(
+  (ref) => SessionRepository(ref.watch(appDatabaseProvider)),
+);
 
-@Riverpod(keepAlive: true)
-PreferenceRepository preferenceRepository(Ref ref) =>
-    PreferenceRepository(ref.watch(appDatabaseProvider));
+final preferenceRepositoryProvider = Provider<PreferenceRepository>(
+  (ref) => PreferenceRepository(ref.watch(appDatabaseProvider)),
+);
 
-@Riverpod(keepAlive: true)
-PdfFileStore pdfFileStore(Ref ref) => PdfFileStore();
+final pdfFileStoreProvider = Provider<PdfFileStore>((ref) => PdfFileStore());

@@ -1,3 +1,4 @@
+import 'package:flutter_test/flutter_test.dart';
 import 'package:drift/native.dart';
 import 'package:verengai/data/db/app_database.dart';
 import 'package:verengai/data/repositories/folder_repository.dart';

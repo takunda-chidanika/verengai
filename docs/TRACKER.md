@@ -12,9 +12,9 @@ Codegen throughout is `dart run build_runner build -d`.
 | Phase | Tasks | Focus | Status |
 |---|---|---|---|
 | 1 | 16 | Foundation | Tasks complete, gate pending |
-| 2 | 13 | PDF engine | Not started |
+| 2 | 13 | PDF engine | Complete |
 | 3 | 10 | Reading persistence | Not started |
-| 4 | 21 | Library | Not started |
+| 4 | 21 | Library | In progress |
 | 5 | 14 | Reading tools | Not started |
 | 6 | 10 | Tracking | Not started |
 | 7 | 12 | Reliability and polish | Not started |
@@ -46,19 +46,19 @@ Codegen throughout is `dart run build_runner build -d`.
 
 ## Phase 2 — PDF engine
 
-- [ ] **P2-01** `ReaderScreen` loads a Document by id and renders `PdfViewer.file` inside `mui.Theme`. `[FR-002]`
-- [ ] **P2-02** Temporary dev import (long-press Home) so there is something to read; removed in P4-21. `[FR-002]`
-- [ ] **P2-03** Error state for an unopenable file and a `passwordProvider` dialog for encrypted PDFs. `[FR-002]`
-- [ ] **P2-04** `PageIndicator` showing "47 / 73", bound to `onPageChanged`. `[FR-003]`
-- [ ] **P2-05** Reader chrome (top: back, title, overflow; bottom: indicator + slider) auto-hiding after 3 s, toggled by `onGeneralTap`. `[FR-003]`
-- [ ] **P2-06** Jump-to-page dialog and slider wired to `goToPage`. `[FR-003]`
-- [ ] **P2-07** Zoom limits (min fit-width x0.9, max 6x) and double-tap toggling fit-width to 2x at the tap point; pan works. `[FR-004]`
-- [ ] **P2-08** Fit-width and fit-page actions via `calcMatrixForFit` + `goTo`. `[FR-004]`
-- [ ] **P2-09** Continuous vertical mode as the default layout. `[FR-005]`
-- [ ] **P2-10** `page_layouts.dart`: single-page horizontal `layoutPages` plus `onInteractionEnd` snap; switching mode rebuilds the viewer with a new key. `[FR-006]`
-- [ ] **P2-11** Full-screen: `immersiveSticky` on enter, `edgeToEdge` on exit, `SafeArea` around chrome. `[FR-002]`
-- [ ] **P2-12** `WakelockPlus.enable()` on reader init, `disable()` on dispose. `[FR-002]`
-- [ ] **P2-13** Orientation lock action (auto / portrait / landscape). `[FR-002]`
+- [x] **P2-01** `ReaderScreen` loads a Document by id and renders `PdfViewer.file` inside `mui.Theme`. `[FR-002]`
+- [x] **P2-02** ~~Temporary dev import~~ - superseded: the real `ImportPdfService` was written instead, so there was never a throwaway to remove. `[FR-002]`
+- [x] **P2-03** Error state for an unopenable file and a `passwordProvider` dialog for encrypted PDFs. `[FR-002]`
+- [x] **P2-04** `PageIndicator` showing "47 / 73", bound to `onPageChanged`. `[FR-003]`
+- [x] **P2-05** Reader chrome (top: back, title, overflow; bottom: indicator + slider) auto-hiding after 3 s, toggled by `onGeneralTap`. `[FR-003]`
+- [x] **P2-06** Jump-to-page dialog and slider wired to `goToPage`. `[FR-003]`
+- [x] **P2-07** Zoom limits (min fit-width x0.9, max 6x) and double-tap toggling fit-width to 2x at the tap point; pan works. `[FR-004]`
+- [x] **P2-08** Fit-width and fit-page actions via `calcMatrixForFit` + `goTo`. `[FR-004]`
+- [x] **P2-09** Continuous vertical mode as the default layout. `[FR-005]`
+- [x] **P2-10** `page_layouts.dart`: single-page horizontal `layoutPages` plus `onInteractionEnd` snap; switching mode rebuilds the viewer with a new key. `[FR-006]`
+- [x] **P2-11** Full-screen: `immersiveSticky` on enter, `edgeToEdge` on exit, `SafeArea` around chrome. `[FR-002]`
+- [x] **P2-12** `WakelockPlus.enable()` on reader init, `disable()` on dispose. `[FR-002]`
+- [x] **P2-13** Orientation lock action (auto / portrait / landscape). `[FR-002]`
 
 > **Gate 2** — `flutter analyze` clean; on the device, open a 100-page PDF, page through in both modes, zoom, rotate, and toggle chrome with no jank.
 
@@ -83,16 +83,16 @@ Codegen throughout is `dart run build_runner build -d`.
 
 ## Phase 4 — Library
 
-- [ ] **P4-01** `ImportPdfService.importFromPath`: hash, dedupe check, copy, validate by opening with pdfrx, insert Document + DocumentSettings in one transaction, clean up the cache copy. `[FR-001]` _(blocks P4-02..P4-05)_
-- [ ] **P4-02** `ImportController` with progress and error states; `file_picker` entry restricted to PDFs, multi-select. `[FR-001]`
+- [x] **P4-01** `ImportPdfService.importFromPath`: hash, dedupe check, copy, validate by opening with pdfrx, insert Document + DocumentSettings in one transaction, clean up the cache copy. `[FR-001]` _(blocks P4-02..P4-05)_
+- [x] **P4-02** `ImportController` with progress and error states; `file_picker` entry restricted to PDFs, multi-select. `[FR-001]`
 - [ ] **P4-03** Kotlin `MainActivity`: VIEW and SEND intent filters, `onCreate`/`onNewIntent` copying the URI into `cacheDir/incoming/`, display-name resolution, `getInitialShare` MethodChannel plus an EventChannel. `[FR-001]`
 - [ ] **P4-04** Dart `ShareIntentChannel`; the router-ready hook calls `getInitialShare()`; the stream feeds `ImportController.handleIncoming`. `[FR-001]`
 - [ ] **P4-05** Post-import UX: "Added to library" with an Open action; duplicates report "Already in your library". `[FR-001]`
-- [ ] **P4-06** `LibraryQuery` model and `DocumentDao.watchLibrary(query)` covering filter, sort, folder and search. `[FR-011, FR-013]`
-- [ ] **P4-07** `LibraryScreen` list view with `DocumentListTile` (title, progress, page x of y, last read). `[FR-011]`
+- [x] **P4-06** `LibraryQuery` model and `DocumentDao.watchLibrary(query)` covering filter, sort, folder and search. `[FR-011, FR-013]`
+- [x] **P4-07** `LibraryScreen` list view with `DocumentListTile` (title, progress, page x of y, last read). `[FR-011]`
 - [ ] **P4-08** Grid view with `DocumentGridTile`; the view toggle persists. `[FR-011]`
-- [ ] **P4-09** Filter chips: All, Reading, Unread, Completed, Favourites. `[FR-011, FR-020]`
-- [ ] **P4-10** Sort menu: recently opened, recently added, name, progress, last read — persisted. `[FR-011]`
+- [x] **P4-09** Filter chips: All, Reading, Unread, Completed, Favourites. `[FR-011, FR-020]`
+- [x] **P4-10** Sort menu: recently opened, recently added, name, progress, last read — persisted. `[FR-011]`
 - [ ] **P4-11** Library search field with debounce over title and file name. `[FR-013]`
 - [ ] **P4-12** `/search` screen reached from the Home quick action. `[FR-013]`
 - [ ] **P4-13** Folder create, rename and delete dialogs, with the `isDescendant` cycle guard. `[FR-012]`
@@ -100,10 +100,10 @@ Codegen throughout is `dart run build_runner build -d`.
 - [ ] **P4-15** `MoveToFolderSheet` tree picker for both documents and folders. `[FR-012, FR-025]`
 - [ ] **P4-16** `DocumentActionsSheet`: Open, Continue, Rename, Move, Favourite, Mark completed/unread, Details, Share, Delete. `[FR-020, FR-023..FR-026]`
 - [ ] **P4-17** Rename (title only, file untouched), Delete (row + file, with confirmation), Share via `share_plus`. `[FR-023, FR-024, FR-026]`
-- [ ] **P4-18** Home: Continue Reading (5 most recent in progress), Recent (10 by last opened), quick actions. `[FR-014]`
-- [ ] **P4-19** Empty-library state with the logo mark and an Import call to action. `[FR-011]`
+- [x] **P4-18** Home: Continue Reading (5 most recent in progress), Recent (10 by last opened), quick actions. `[FR-014]`
+- [x] **P4-19** Empty-library state with the logo mark and an Import call to action. `[FR-011]`
 - [ ] **P4-20** `DocumentDetailsScreen` with progress, pages, last opened and count placeholders. `[FR-011]`
-- [ ] **P4-21** Remove the Phase 2 dev import.
+- [x] **P4-21** ~~Remove the Phase 2 dev import~~ - not needed, no dev import was ever written.
 
 > **Gate 4** — 8/8 of Gmail, WhatsApp, Files and Chrome shares landing in the library and opening, from both a cold and a warm start; folders nest three deep; every filter and sort returns the correct set over a 20-document seed.
 

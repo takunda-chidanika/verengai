@@ -1,0 +1,64 @@
+import 'dart:io';
+
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../data/providers.dart';
+import '../../../domain/services/import_pdf_service.dart';
+
+final importServiceProvider = Provider<ImportPdfService>(
+  (ref) => ImportPdfService(
+    store: ref.watch(pdfFileStoreProvider),
+    documents: ref.watch(documentRepositoryProvider),
+  ),
+);
+
+/// Drives importing, exposing whether an import is in flight so the UI can show progress.
+class ImportController extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  /// Opens the system picker and imports whatever is chosen.
+  ///
+  /// The picker is the Storage Access Framework, which hands back a readable copy without the app
+  /// holding any storage permission - the reason Verengai asks for none at all.
+  Future<List<ImportResult>> pickAndImport() async {
+    if (state) return const [];
+    state = true;
+    try {
+      // Cancelling returns an empty list rather than null in file_picker 13.
+      final picked = await FilePicker.pickFiles(
+        dialogTitle: 'Choose PDFs',
+        type: FileType.custom,
+        allowedExtensions: const ['pdf'],
+      );
+      if (picked.isEmpty) return const [];
+
+      final service = ref.read(importServiceProvider);
+      final results = <ImportResult>[];
+      for (final file in picked) {
+        final path = file.path;
+        if (path == null) continue;
+        results.add(await service.importFile(File(path), displayName: file.name));
+      }
+      return results;
+    } finally {
+      state = false;
+    }
+  }
+
+  /// Imports a file handed over by another app through the share sheet.
+  Future<ImportResult> importIncoming(String path, {String? displayName}) async {
+    state = true;
+    try {
+      return await ref
+          .read(importServiceProvider)
+          .importFile(File(path), displayName: displayName);
+    } finally {
+      state = false;
+    }
+  }
+}
+
+final importControllerProvider =
+    NotifierProvider<ImportController, bool>(ImportController.new);

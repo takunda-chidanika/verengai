@@ -19,7 +19,7 @@ Future<void> bootstrap() async {
       WidgetsFlutterBinding.ensureInitialized();
 
       // Loads the bundled PDFium library. Must run before any PDF is opened.
-      pdfrxFlutterInitialize();
+      await pdfrxFlutterInitialize();
 
       final container = ProviderContainer();
 

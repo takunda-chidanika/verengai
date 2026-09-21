@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../features/document/presentation/bookmarks_screen.dart';
 import '../features/document/presentation/document_details_screen.dart';
@@ -16,8 +16,6 @@ import '../features/settings/presentation/settings_screen.dart';
 import '../features/statistics/presentation/history_screen.dart';
 import '../features/statistics/presentation/statistics_screen.dart';
 
-part 'router.g.dart';
-
 final _rootNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'root');
 
 /// The route table.
@@ -26,8 +24,7 @@ final _rootNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'root');
 /// own navigation stack. Everything else sits outside it: the reader in particular fills the screen
 /// and must not have a navigation bar competing with the page, and it is always pushed so that back
 /// returns the user to wherever they opened it from.
-@Riverpod(keepAlive: true)
-GoRouter router(Ref ref) {
+final routerProvider = Provider<GoRouter>((ref) {
   return GoRouter(
     navigatorKey: _rootNavigatorKey,
     initialLocation: '/home',
@@ -132,7 +129,7 @@ GoRouter router(Ref ref) {
       ),
     ],
   );
-}
+});
 
 class _HomeShell extends StatelessWidget {
   const _HomeShell({required this.shell});
