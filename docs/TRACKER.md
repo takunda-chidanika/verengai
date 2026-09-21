@@ -16,7 +16,7 @@ Codegen throughout is `dart run build_runner build -d`.
 | 3 | 10 | Reading persistence | Code complete, device matrix pending |
 | 4 | 21 | Library | Code complete, share matrix pending |
 | 5 | 14 | Reading tools | Code complete, device checks pending |
-| 6 | 10 | Tracking | Not started |
+| 6 | 10 | Tracking | Complete |
 | 7 | 12 | Reliability and polish | Not started |
 
 ---
@@ -132,16 +132,16 @@ Codegen throughout is `dart run build_runner build -d`.
 
 ## Phase 6 — Tracking
 
-- [ ] **P6-01** Progress percentage and status badge wherever a document is listed. `[FR-015]`
-- [ ] **P6-02** Status transitions in `ReadingStateRepository.save()` plus manual overrides, with unit tests. `[FR-015]`
-- [ ] **P6-03** `ReadingSessionTracker` open, tick, pause, resume and close, wired to the reader lifecycle. `[FR-021]`
-- [ ] **P6-04** Idle exclusion after 5 minutes and page-dwell counting at 1.5 s, with fake-clock unit tests. `[FR-021]`
-- [ ] **P6-05** `SessionRepository.closeOrphans()` at bootstrap. `[FR-021]`
-- [ ] **P6-06** Session aggregate queries and `StreakCalculator`, with tests for a gap, an empty today and a DST day. `[FR-021]`
-- [ ] **P6-07** `StatisticsScreen` with This Week and All Time cards: time, pages, completed, streak. `[FR-021]`
-- [ ] **P6-08** `HistoryScreen` grouped Today / Yesterday / date, tapping through to the reader. `[FR-022]`
-- [ ] **P6-09** Home streak chip linking to Statistics. `[FR-021]`
-- [ ] **P6-10** Details screen reading time from the session totals. `[FR-021]`
+- [x] **P6-01** Progress percentage and status badge wherever a document is listed. `[FR-015]`
+- [x] **P6-02** Status transitions in `ReadingStateRepository.save()` plus manual overrides, with unit tests. `[FR-015]`
+- [x] **P6-03** `ReadingSessionTracker` open, tick, pause, resume and close, wired to the reader lifecycle. `[FR-021]`
+- [x] **P6-04** Idle exclusion after 5 minutes and page-dwell counting at 1.5 s, with fake-clock unit tests. `[FR-021]`
+- [x] **P6-05** `SessionRepository.closeOrphans()` at bootstrap. `[FR-021]`
+- [x] **P6-06** Session aggregate queries and `StreakCalculator`, with tests for a gap, an empty today and a DST day. `[FR-021]`
+- [x] **P6-07** `StatisticsScreen` with This Week and All Time cards: time, pages, completed, streak. `[FR-021]`
+- [x] **P6-08** `HistoryScreen` grouped Today / Yesterday / date, tapping through to the reader. `[FR-022]`
+- [x] **P6-09** Home streak chip linking to Statistics. `[FR-021]`
+- [x] **P6-10** Details screen reading time from the session totals. `[FR-021]`
 
 > **Gate 6** — read 2 min, background 1 min, read 1 min shows roughly 3 min active; the streak increments across a simulated day change.
 

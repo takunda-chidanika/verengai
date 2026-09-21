@@ -16,6 +16,7 @@ import '../../../core/widgets/confirm_dialog.dart';
 import '../../../data/db/app_database.dart';
 import '../../../data/providers.dart';
 import '../../../domain/models/enums.dart';
+import '../../../domain/services/reading_session_tracker.dart';
 import '../../../domain/services/reading_state_recorder.dart';
 import '../../document/providers/document_providers.dart';
 import '../providers/reader_providers.dart';
@@ -42,10 +43,11 @@ class ReaderScreen extends ConsumerStatefulWidget {
   ConsumerState<ReaderScreen> createState() => _ReaderScreenState();
 }
 
-class _ReaderScreenState extends ConsumerState<ReaderScreen> {
+class _ReaderScreenState extends ConsumerState<ReaderScreen> with WidgetsBindingObserver {
   final _controller = PdfViewerController();
 
   ReadingStateRecorder? _recorder;
+  ReadingSessionTracker? _tracker;
   PdfTextSearcher? _searcher;
   bool _searchOpen = false;
   bool _hasSelection = false;
@@ -63,13 +65,20 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     // A reader that lets the screen time out mid-paragraph is a reader people stop trusting.
     WakelockPlus.enable();
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+    WidgetsBinding.instance.addObserver(this);
+    // Scrolling counts as the reader being present just as much as tapping does; without this a
+    // long page read slowly would be judged idle.
+    _controller.addListener(_onReaderActivity);
     _scheduleHide();
   }
 
   @override
   void dispose() {
     _chromeTimer?.cancel();
+    _controller.removeListener(_onReaderActivity);
+    WidgetsBinding.instance.removeObserver(this);
     _searcher?.dispose();
+    unawaited(_tracker?.stop());
     // Detached and flushed before the widget goes, so an ordinary back press still saves.
     unawaited(_recorder?.dispose());
     if (_appliedBrightness != null) {
@@ -79,6 +88,23 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     SystemChrome.setPreferredOrientations(DeviceOrientation.values);
     super.dispose();
+  }
+
+  void _onReaderActivity() => _tracker?.touch();
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    switch (state) {
+      case AppLifecycleState.inactive:
+      case AppLifecycleState.paused:
+      case AppLifecycleState.hidden:
+      case AppLifecycleState.detached:
+        // Locking the screen arrives here too, which is how time in a pocket is kept out of the
+        // reading total.
+        _tracker?.pause();
+      case AppLifecycleState.resumed:
+        _tracker?.resume();
+    }
   }
 
   // --- chrome ----------------------------------------------------------------------------------
@@ -115,6 +141,12 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
 
     _searcher ??= PdfTextSearcher(controller);
 
+    final tracker = _tracker ??= ReadingSessionTracker(
+      repository: ref.read(sessionRepositoryProvider),
+      documentId: widget.documentId,
+    );
+    unawaited(tracker.start(page: _currentPage));
+
     final recorder = _recorder ??= ReadingStateRecorder(
       repository: ref.read(readingStateRepositoryProvider),
       controller: controller,
@@ -142,6 +174,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   void _onPageChanged(int? page) {
     _recorder?.onPageChanged();
     if (page == null || page == _currentPage) return;
+    _tracker?.onPageChanged(page);
     setState(() => _currentPage = page);
   }
 
@@ -151,6 +184,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     PdfViewerController controller,
     PdfViewerGeneralTapHandlerDetails details,
   ) {
+    _tracker?.touch();
     switch (details.type) {
       case PdfViewerGeneralTapType.tap:
         _toggleChrome();

@@ -7,6 +7,7 @@ import '../../import/providers/import_controller.dart';
 import '../../library/providers/library_providers.dart';
 import '../../library/widgets/document_actions_sheet.dart';
 import '../../library/widgets/document_list_tile.dart';
+import '../../statistics/providers/statistics_providers.dart';
 import '../widgets/continue_reading_card.dart';
 
 /// The landing screen described in BRD section 9: what you were reading, what you opened lately,
@@ -20,6 +21,7 @@ class HomeScreen extends ConsumerWidget {
     final continueReading = ref.watch(continueReadingProvider).value ?? const [];
     final recent = ref.watch(recentDocumentsProvider).value ?? const [];
     final importing = ref.watch(importControllerProvider);
+    final streak = ref.watch(statsProvider(StatsWindow.thisWeek)).value?.streakDays ?? 0;
 
     final nothingYet = continueReading.isEmpty && recent.isEmpty;
 
@@ -33,6 +35,15 @@ class HomeScreen extends ConsumerWidget {
           ),
         ),
         actions: [
+          if (streak > 0)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              child: ActionChip(
+                avatar: const Icon(Icons.local_fire_department_outlined, size: 18),
+                label: Text(streak == 1 ? '1 day' : '$streak days'),
+                onPressed: () => context.push('/statistics'),
+              ),
+            ),
           IconButton(
             icon: const Icon(Icons.search),
             tooltip: 'Search your library',
