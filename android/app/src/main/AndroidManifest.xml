@@ -1,4 +1,18 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!--
+        Verengai keeps its library in /Verengai at the top of internal storage so it can be opened
+        in any file manager. Android 11+ only permits a top-level folder with All files access;
+        scoped storage restricts apps to subfolders of the standard directories.
+    -->
+    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
+    <!-- Android 7 to 10 predate All files access and use the ordinary runtime permission. -->
+    <uses-permission
+        android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        android:maxSdkVersion="29" />
+    <uses-permission
+        android:name="android.permission.READ_EXTERNAL_STORAGE"
+        android:maxSdkVersion="29" />
+
     <application
         android:label="Verengai"
         android:name="${applicationName}"

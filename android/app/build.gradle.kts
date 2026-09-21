@@ -69,13 +69,6 @@ android {
     }
 }
 
-dependencies {
-    // Used in exactly one place: validating a freshly granted tree. Everything else goes through
-    // DocumentsContract, because DocumentFile.listFiles()/findFile() enumerate a whole directory
-    // per path segment.
-    implementation("androidx.documentfile:documentfile:1.1.0")
-}
-
 kotlin {
     compilerOptions {
         jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
