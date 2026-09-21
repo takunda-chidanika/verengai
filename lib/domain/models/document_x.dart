@@ -1,5 +1,5 @@
-import '../../data/db/app_database.dart';
-import 'enums.dart';
+import 'package:verengai/data/db/app_database.dart';
+import 'package:verengai/domain/models/enums.dart';
 
 /// Derived views of a document row.
 ///

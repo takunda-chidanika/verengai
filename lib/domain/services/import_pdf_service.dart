@@ -4,9 +4,9 @@ import 'package:drift/drift.dart' show Value;
 import 'package:path/path.dart' as p;
 import 'package:pdfrx/pdfrx.dart';
 
-import '../../data/db/app_database.dart';
-import '../../data/files/pdf_file_store.dart';
-import '../../data/repositories/document_repository.dart';
+import 'package:verengai/data/db/app_database.dart';
+import 'package:verengai/data/files/pdf_file_store.dart';
+import 'package:verengai/data/repositories/document_repository.dart';
 
 /// What happened when a file was brought into the library.
 sealed class ImportResult {

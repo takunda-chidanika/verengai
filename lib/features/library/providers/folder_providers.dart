@@ -1,8 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../data/db/app_database.dart';
-import '../../../data/providers.dart';
-import '../../../domain/services/library_actions.dart';
+import 'package:verengai/data/db/app_database.dart';
+import 'package:verengai/data/providers.dart';
+import 'package:verengai/domain/services/library_actions.dart';
 
 final libraryActionsProvider = Provider<LibraryActions>(
   (ref) => LibraryActions(

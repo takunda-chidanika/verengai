@@ -1,7 +1,7 @@
 import 'package:drift/drift.dart';
 
-import '../app_database.dart';
-import '../tables/folders.dart';
+import 'package:verengai/data/db/app_database.dart';
+import 'package:verengai/data/db/tables/folders.dart';
 
 part 'folder_dao.g.dart';
 

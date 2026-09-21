@@ -1,6 +1,6 @@
 import 'package:flutter/widgets.dart';
 
-import '../../domain/models/enums.dart';
+import 'package:verengai/domain/models/enums.dart';
 
 /// Reading themes applied to the rendered page.
 ///

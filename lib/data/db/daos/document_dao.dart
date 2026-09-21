@@ -1,10 +1,10 @@
 import 'package:drift/drift.dart';
 
-import '../../../domain/models/enums.dart';
-import '../../../domain/models/library_query.dart';
-import '../app_database.dart';
-import '../tables/document_settings.dart';
-import '../tables/documents.dart';
+import 'package:verengai/domain/models/enums.dart';
+import 'package:verengai/domain/models/library_query.dart';
+import 'package:verengai/data/db/app_database.dart';
+import 'package:verengai/data/db/tables/document_settings.dart';
+import 'package:verengai/data/db/tables/documents.dart';
 
 part 'document_dao.g.dart';
 

@@ -1,4 +1,4 @@
-import 'enums.dart';
+import 'package:verengai/domain/models/enums.dart';
 
 /// What the library should show: which shelf, in what order, scoped where, matching what.
 ///

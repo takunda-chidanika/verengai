@@ -1,6 +1,6 @@
 import 'package:drift/drift.dart';
 
-import 'documents.dart';
+import 'package:verengai/data/db/tables/documents.dart';
 
 /// A saved page. One per page per document, so the reader's bookmark control is a true toggle.
 @DataClassName('Bookmark')

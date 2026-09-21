@@ -3,10 +3,10 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:pdfrx/pdfrx.dart';
 
-import '../../core/constants.dart';
-import '../../data/repositories/reading_state_repository.dart';
-import '../models/reading_snapshot.dart';
-import 'reading_position.dart';
+import 'package:verengai/core/constants.dart';
+import 'package:verengai/data/repositories/reading_state_repository.dart';
+import 'package:verengai/domain/models/reading_snapshot.dart';
+import 'package:verengai/domain/services/reading_position.dart';
 
 /// Keeps the stored reading position in step with what the reader is actually looking at.
 ///

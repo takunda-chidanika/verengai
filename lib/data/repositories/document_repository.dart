@@ -1,8 +1,8 @@
 import 'package:drift/drift.dart';
 
-import '../../domain/models/enums.dart';
-import '../../domain/models/library_query.dart';
-import '../db/app_database.dart';
+import 'package:verengai/domain/models/enums.dart';
+import 'package:verengai/domain/models/library_query.dart';
+import 'package:verengai/data/db/app_database.dart';
 
 /// Documents and their per-document settings.
 class DocumentRepository {

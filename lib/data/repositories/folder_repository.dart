@@ -1,6 +1,6 @@
 import 'package:drift/drift.dart';
 
-import '../db/app_database.dart';
+import 'package:verengai/data/db/app_database.dart';
 
 class FolderRepository {
   FolderRepository(this._db);

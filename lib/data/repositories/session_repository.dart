@@ -1,7 +1,7 @@
 import 'package:drift/drift.dart';
 
-import '../../domain/models/stats_summary.dart';
-import '../db/app_database.dart';
+import 'package:verengai/domain/models/stats_summary.dart';
+import 'package:verengai/data/db/app_database.dart';
 
 class SessionRepository {
   SessionRepository(this._db);

@@ -1,6 +1,6 @@
 import 'package:drift/drift.dart';
 
-import 'documents.dart';
+import 'package:verengai/data/db/tables/documents.dart';
 
 /// A note attached to a page. Unlike bookmarks a page may carry several.
 @DataClassName('Note')

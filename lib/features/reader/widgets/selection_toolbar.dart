@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/theme/app_colors.dart';
-import '../../../domain/models/enums.dart';
+import 'package:verengai/core/theme/app_colors.dart';
+import 'package:verengai/domain/models/enums.dart';
 
 /// The bar offered when text is selected.
 ///

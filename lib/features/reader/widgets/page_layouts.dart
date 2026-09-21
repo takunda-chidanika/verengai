@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/widgets.dart';
 import 'package:pdfrx/pdfrx.dart';
 
-import '../../../domain/models/enums.dart';
+import 'package:verengai/domain/models/enums.dart';
 
 /// How pages are arranged in the viewer.
 ///

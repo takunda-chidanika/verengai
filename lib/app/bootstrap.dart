@@ -5,9 +5,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pdfrx/pdfrx.dart';
 
-import '../data/providers.dart';
-import '../features/settings/providers/settings_providers.dart';
-import 'app.dart';
+import 'package:verengai/data/providers.dart';
+import 'package:verengai/features/settings/providers/settings_providers.dart';
+import 'package:verengai/app/app.dart';
 
 /// Starts the app.
 ///

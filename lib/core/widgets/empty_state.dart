@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'verengai_logo.dart';
+import 'package:verengai/core/widgets/verengai_logo.dart';
 
 /// The placeholder shown when a list has nothing in it.
 ///

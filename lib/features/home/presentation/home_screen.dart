@@ -2,13 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/widgets/empty_state.dart';
-import '../../import/providers/import_controller.dart';
-import '../../library/providers/library_providers.dart';
-import '../../library/widgets/document_actions_sheet.dart';
-import '../../library/widgets/document_list_tile.dart';
-import '../../statistics/providers/statistics_providers.dart';
-import '../widgets/continue_reading_card.dart';
+import 'package:verengai/core/widgets/empty_state.dart';
+import 'package:verengai/features/import/providers/import_controller.dart';
+import 'package:verengai/features/library/providers/library_providers.dart';
+import 'package:verengai/features/library/widgets/document_actions_sheet.dart';
+import 'package:verengai/features/library/widgets/document_list_tile.dart';
+import 'package:verengai/features/statistics/providers/statistics_providers.dart';
+import 'package:verengai/features/home/widgets/continue_reading_card.dart';
 
 /// The landing screen described in BRD section 9: what you were reading, what you opened lately,
 /// and the two or three things you might want to do next.

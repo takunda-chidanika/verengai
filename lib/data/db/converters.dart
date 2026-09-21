@@ -1,6 +1,6 @@
 import 'package:drift/drift.dart';
 
-import '../../domain/models/highlight_rects.dart';
+import 'package:verengai/domain/models/highlight_rects.dart';
 
 /// Stores a highlight's line rectangles as a JSON array of `[left, top, right, bottom]`.
 ///

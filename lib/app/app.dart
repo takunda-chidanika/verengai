@@ -4,13 +4,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../core/constants.dart';
-import '../core/theme/app_theme.dart';
-import '../domain/models/enums.dart';
-import '../domain/services/import_pdf_service.dart';
-import '../features/import/widgets/share_intent_listener.dart';
-import '../features/settings/providers/settings_providers.dart';
-import 'router.dart';
+import 'package:verengai/core/constants.dart';
+import 'package:verengai/core/theme/app_theme.dart';
+import 'package:verengai/domain/models/enums.dart';
+import 'package:verengai/domain/services/import_pdf_service.dart';
+import 'package:verengai/features/import/widgets/share_intent_listener.dart';
+import 'package:verengai/features/settings/providers/settings_providers.dart';
+import 'package:verengai/app/router.dart';
 
 /// The application root.
 ///

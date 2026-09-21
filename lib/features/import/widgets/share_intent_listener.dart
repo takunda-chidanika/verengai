@@ -3,9 +3,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/platform/share_intent_channel.dart';
-import '../../../domain/services/import_pdf_service.dart';
-import '../providers/import_controller.dart';
+import 'package:verengai/core/platform/share_intent_channel.dart';
+import 'package:verengai/domain/services/import_pdf_service.dart';
+import 'package:verengai/features/import/providers/import_controller.dart';
 
 /// Watches for PDFs sent in from other apps and brings them into the library.
 ///

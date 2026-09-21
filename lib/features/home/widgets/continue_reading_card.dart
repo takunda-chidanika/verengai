@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../../data/db/app_database.dart';
-import '../../../domain/models/document_x.dart';
+import 'package:verengai/data/db/app_database.dart';
+import 'package:verengai/domain/models/document_x.dart';
 
 /// A card on the Continue Reading rail.
 ///

@@ -2,12 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/utils/date_format.dart';
-import '../../../core/widgets/empty_state.dart';
-import '../../../domain/models/document_x.dart';
-import '../../../domain/models/enums.dart';
-import '../../library/widgets/document_actions_sheet.dart';
-import '../providers/document_providers.dart';
+import 'package:verengai/core/utils/date_format.dart';
+import 'package:verengai/core/widgets/empty_state.dart';
+import 'package:verengai/domain/models/document_x.dart';
+import 'package:verengai/domain/models/enums.dart';
+import 'package:verengai/features/library/widgets/document_actions_sheet.dart';
+import 'package:verengai/features/document/providers/document_providers.dart';
 
 /// Everything known about one document, per BRD section 26.
 class DocumentDetailsScreen extends ConsumerWidget {

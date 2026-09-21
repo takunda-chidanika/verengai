@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/utils/date_format.dart';
-import '../../../core/widgets/empty_state.dart';
-import '../../../domain/models/stats_summary.dart';
-import '../providers/statistics_providers.dart';
+import 'package:verengai/core/utils/date_format.dart';
+import 'package:verengai/core/widgets/empty_state.dart';
+import 'package:verengai/domain/models/stats_summary.dart';
+import 'package:verengai/features/statistics/providers/statistics_providers.dart';
 
 /// Reading history, per BRD section 23: what was read, when, grouped by day.
 class HistoryScreen extends ConsumerWidget {

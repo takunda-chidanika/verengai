@@ -1,8 +1,8 @@
 import 'package:drift/drift.dart';
 
-import '../../../domain/models/enums.dart';
-import '../converters.dart';
-import 'documents.dart';
+import 'package:verengai/domain/models/enums.dart';
+import 'package:verengai/data/db/converters.dart';
+import 'package:verengai/data/db/tables/documents.dart';
 
 /// A highlighted or underlined span of text.
 ///

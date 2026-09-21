@@ -1,6 +1,6 @@
 import 'package:drift/drift.dart';
 
-import 'documents.dart';
+import 'package:verengai/data/db/tables/documents.dart';
 
 /// One stretch of reading, used for the statistics in BRD section 24.
 ///

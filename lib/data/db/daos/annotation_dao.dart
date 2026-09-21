@@ -1,9 +1,9 @@
 import 'package:drift/drift.dart';
 
-import '../app_database.dart';
-import '../tables/bookmarks.dart';
-import '../tables/highlights.dart';
-import '../tables/notes.dart';
+import 'package:verengai/data/db/app_database.dart';
+import 'package:verengai/data/db/tables/bookmarks.dart';
+import 'package:verengai/data/db/tables/highlights.dart';
+import 'package:verengai/data/db/tables/notes.dart';
 
 part 'annotation_dao.g.dart';
 

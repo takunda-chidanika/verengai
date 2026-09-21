@@ -3,23 +3,23 @@ import 'package:drift_flutter/drift_flutter.dart';
 
 // The generated code is a `part` of this library, so every type it names must be imported here -
 // parts cannot carry imports of their own. That covers the stored enums and the highlight geometry.
-import '../../domain/models/enums.dart';
-import '../../domain/models/highlight_rects.dart';
-import 'converters.dart';
+import 'package:verengai/domain/models/enums.dart';
+import 'package:verengai/domain/models/highlight_rects.dart';
+import 'package:verengai/data/db/converters.dart';
 
-import 'daos/annotation_dao.dart';
-import 'daos/document_dao.dart';
-import 'daos/folder_dao.dart';
-import 'daos/preference_dao.dart';
-import 'daos/session_dao.dart';
-import 'tables/bookmarks.dart';
-import 'tables/document_settings.dart';
-import 'tables/documents.dart';
-import 'tables/folders.dart';
-import 'tables/highlights.dart';
-import 'tables/notes.dart';
-import 'tables/preferences.dart';
-import 'tables/reading_sessions.dart';
+import 'package:verengai/data/db/daos/annotation_dao.dart';
+import 'package:verengai/data/db/daos/document_dao.dart';
+import 'package:verengai/data/db/daos/folder_dao.dart';
+import 'package:verengai/data/db/daos/preference_dao.dart';
+import 'package:verengai/data/db/daos/session_dao.dart';
+import 'package:verengai/data/db/tables/bookmarks.dart';
+import 'package:verengai/data/db/tables/document_settings.dart';
+import 'package:verengai/data/db/tables/documents.dart';
+import 'package:verengai/data/db/tables/folders.dart';
+import 'package:verengai/data/db/tables/highlights.dart';
+import 'package:verengai/data/db/tables/notes.dart';
+import 'package:verengai/data/db/tables/preferences.dart';
+import 'package:verengai/data/db/tables/reading_sessions.dart';
 
 part 'app_database.g.dart';
 

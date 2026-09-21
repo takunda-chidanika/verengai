@@ -1,9 +1,9 @@
 import 'package:drift/drift.dart';
 
-import '../../../domain/models/stats_summary.dart';
-import '../app_database.dart';
-import '../tables/documents.dart';
-import '../tables/reading_sessions.dart';
+import 'package:verengai/domain/models/stats_summary.dart';
+import 'package:verengai/data/db/app_database.dart';
+import 'package:verengai/data/db/tables/documents.dart';
+import 'package:verengai/data/db/tables/reading_sessions.dart';
 
 part 'session_dao.g.dart';
 

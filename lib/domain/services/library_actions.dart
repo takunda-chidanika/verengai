@@ -1,8 +1,8 @@
 import 'package:share_plus/share_plus.dart';
 
-import '../../data/db/app_database.dart';
-import '../../data/files/pdf_file_store.dart';
-import '../../data/repositories/document_repository.dart';
+import 'package:verengai/data/db/app_database.dart';
+import 'package:verengai/data/files/pdf_file_store.dart';
+import 'package:verengai/data/repositories/document_repository.dart';
 
 /// Actions on a document that touch more than the database.
 ///

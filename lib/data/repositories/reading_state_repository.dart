@@ -1,8 +1,8 @@
 import 'package:drift/drift.dart';
 
-import '../../domain/models/enums.dart';
-import '../../domain/models/reading_snapshot.dart';
-import '../db/app_database.dart';
+import 'package:verengai/domain/models/enums.dart';
+import 'package:verengai/domain/models/reading_snapshot.dart';
+import 'package:verengai/data/db/app_database.dart';
 
 /// Persists where the reader was and how they had the page set up.
 ///

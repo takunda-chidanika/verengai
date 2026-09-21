@@ -5,11 +5,11 @@ import 'package:drift/drift.dart' show Value;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
-import '../../data/db/app_database.dart';
-import '../../data/repositories/annotation_repository.dart';
-import '../../data/repositories/document_repository.dart';
-import '../models/enums.dart';
-import '../models/highlight_rects.dart';
+import 'package:verengai/data/db/app_database.dart';
+import 'package:verengai/data/repositories/annotation_repository.dart';
+import 'package:verengai/data/repositories/document_repository.dart';
+import 'package:verengai/domain/models/enums.dart';
+import 'package:verengai/domain/models/highlight_rects.dart';
 
 /// Exports and restores everything the user has built up around their documents.
 ///

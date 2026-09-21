@@ -2,12 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/utils/date_format.dart';
-import '../../../core/widgets/confirm_dialog.dart';
-import '../../../core/widgets/empty_state.dart';
-import '../../../data/db/app_database.dart';
-import '../../../data/providers.dart';
-import '../providers/document_providers.dart';
+import 'package:verengai/core/utils/date_format.dart';
+import 'package:verengai/core/widgets/confirm_dialog.dart';
+import 'package:verengai/core/widgets/empty_state.dart';
+import 'package:verengai/data/db/app_database.dart';
+import 'package:verengai/data/providers.dart';
+import 'package:verengai/features/document/providers/document_providers.dart';
 
 /// Notes attached to pages, per BRD section 19.
 class NotesScreen extends ConsumerWidget {

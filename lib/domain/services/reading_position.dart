@@ -1,6 +1,6 @@
 import 'dart:ui';
 
-import '../models/reading_snapshot.dart';
+import 'package:verengai/domain/models/reading_snapshot.dart';
 
 /// The arithmetic behind resuming exactly where the reader stopped.
 ///

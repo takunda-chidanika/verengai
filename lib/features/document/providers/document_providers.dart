@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../data/db/app_database.dart';
-import '../../../data/providers.dart';
+import 'package:verengai/data/db/app_database.dart';
+import 'package:verengai/data/providers.dart';
 
 final documentProvider = StreamProvider.autoDispose.family<Document?, int>(
   (ref, id) => ref.watch(documentRepositoryProvider).watchById(id),

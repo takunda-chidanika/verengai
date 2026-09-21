@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../data/providers.dart';
-import '../../../domain/models/enums.dart';
-import '../providers/reader_providers.dart';
+import 'package:verengai/data/providers.dart';
+import 'package:verengai/domain/models/enums.dart';
+import 'package:verengai/features/reader/providers/reader_providers.dart';
 
 /// Per-document reading preferences.
 ///

@@ -2,16 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/widgets/confirm_dialog.dart';
-import '../../../core/widgets/empty_state.dart';
-import '../../../data/db/app_database.dart';
-import '../../../data/providers.dart';
-import '../../../domain/models/library_query.dart';
-import '../providers/folder_providers.dart';
-import '../providers/library_providers.dart';
-import '../widgets/document_actions_sheet.dart';
-import '../widgets/document_list_tile.dart';
-import '../widgets/move_to_folder_sheet.dart';
+import 'package:verengai/core/widgets/confirm_dialog.dart';
+import 'package:verengai/core/widgets/empty_state.dart';
+import 'package:verengai/data/db/app_database.dart';
+import 'package:verengai/data/providers.dart';
+import 'package:verengai/domain/models/library_query.dart';
+import 'package:verengai/features/library/providers/folder_providers.dart';
+import 'package:verengai/features/library/providers/library_providers.dart';
+import 'package:verengai/features/library/widgets/document_actions_sheet.dart';
+import 'package:verengai/features/library/widgets/document_list_tile.dart';
+import 'package:verengai/features/library/widgets/move_to_folder_sheet.dart';
 
 /// One folder: the folders inside it, then the documents.
 class FolderScreen extends ConsumerWidget {

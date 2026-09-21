@@ -3,8 +3,8 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../data/providers.dart';
-import '../../../domain/services/import_pdf_service.dart';
+import 'package:verengai/data/providers.dart';
+import 'package:verengai/domain/services/import_pdf_service.dart';
 
 final importServiceProvider = Provider<ImportPdfService>(
   (ref) => ImportPdfService(

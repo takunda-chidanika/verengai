@@ -1,5 +1,5 @@
-import '../../core/platform/dnd_channel.dart';
-import '../../data/repositories/preference_repository.dart';
+import 'package:verengai/core/platform/dnd_channel.dart';
+import 'package:verengai/data/repositories/preference_repository.dart';
 
 /// Silences notifications while a document is open.
 ///

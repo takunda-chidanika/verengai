@@ -2,7 +2,7 @@ import 'dart:ui';
 
 import 'package:pdfrx/pdfrx.dart';
 
-import '../../domain/models/highlight_rects.dart';
+import 'package:verengai/domain/models/highlight_rects.dart';
 
 /// Moves rectangles between the two coordinate systems the reader cares about.
 ///

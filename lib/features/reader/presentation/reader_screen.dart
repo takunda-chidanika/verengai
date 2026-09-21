@@ -9,26 +9,26 @@ import 'package:pdfrx/pdfrx.dart';
 import 'package:screen_brightness/screen_brightness.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
-import '../../../core/constants.dart';
-import '../../../core/theme/app_theme.dart';
-import '../../../core/theme/reader_theme.dart';
-import '../../../core/utils/pdf_geometry.dart';
-import '../../../core/widgets/confirm_dialog.dart';
-import '../../../data/db/app_database.dart';
-import '../../../data/providers.dart';
-import '../../../domain/models/enums.dart';
-import '../../../domain/services/reading_session_tracker.dart';
-import '../../../domain/services/reading_state_recorder.dart';
-import '../../document/providers/document_providers.dart';
-import '../../library/providers/folder_providers.dart';
-import '../../settings/providers/settings_providers.dart';
-import '../providers/reader_providers.dart';
-import '../widgets/highlight_painter.dart';
-import '../widgets/page_layouts.dart';
-import '../widgets/reader_chrome.dart';
-import '../widgets/reader_settings_sheet.dart';
-import '../widgets/search_panel.dart';
-import '../widgets/selection_toolbar.dart';
+import 'package:verengai/core/constants.dart';
+import 'package:verengai/core/theme/app_theme.dart';
+import 'package:verengai/core/theme/reader_theme.dart';
+import 'package:verengai/core/utils/pdf_geometry.dart';
+import 'package:verengai/core/widgets/confirm_dialog.dart';
+import 'package:verengai/data/db/app_database.dart';
+import 'package:verengai/data/providers.dart';
+import 'package:verengai/domain/models/enums.dart';
+import 'package:verengai/domain/services/reading_session_tracker.dart';
+import 'package:verengai/domain/services/reading_state_recorder.dart';
+import 'package:verengai/features/document/providers/document_providers.dart';
+import 'package:verengai/features/library/providers/folder_providers.dart';
+import 'package:verengai/features/settings/providers/settings_providers.dart';
+import 'package:verengai/features/reader/providers/reader_providers.dart';
+import 'package:verengai/features/reader/widgets/highlight_painter.dart';
+import 'package:verengai/features/reader/widgets/page_layouts.dart';
+import 'package:verengai/features/reader/widgets/reader_chrome.dart';
+import 'package:verengai/features/reader/widgets/reader_settings_sheet.dart';
+import 'package:verengai/features/reader/widgets/search_panel.dart';
+import 'package:verengai/features/reader/widgets/selection_toolbar.dart';
 
 /// The reading surface.
 ///

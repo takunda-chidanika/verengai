@@ -1,13 +1,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'db/app_database.dart';
-import 'files/pdf_file_store.dart';
-import 'repositories/annotation_repository.dart';
-import 'repositories/document_repository.dart';
-import 'repositories/folder_repository.dart';
-import 'repositories/preference_repository.dart';
-import 'repositories/reading_state_repository.dart';
-import 'repositories/session_repository.dart';
+import 'package:verengai/data/db/app_database.dart';
+import 'package:verengai/data/files/pdf_file_store.dart';
+import 'package:verengai/data/repositories/annotation_repository.dart';
+import 'package:verengai/data/repositories/document_repository.dart';
+import 'package:verengai/data/repositories/folder_repository.dart';
+import 'package:verengai/data/repositories/preference_repository.dart';
+import 'package:verengai/data/repositories/reading_state_repository.dart';
+import 'package:verengai/data/repositories/session_repository.dart';
 
 /// The data layer's wiring, all in one place.
 ///

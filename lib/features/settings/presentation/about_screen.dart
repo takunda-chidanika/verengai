@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/constants.dart';
-import '../../../core/widgets/verengai_logo.dart';
+import 'package:verengai/core/constants.dart';
+import 'package:verengai/core/widgets/verengai_logo.dart';
 
 class AboutScreen extends StatelessWidget {
   const AboutScreen({super.key});

@@ -1,7 +1,7 @@
 import 'package:drift/drift.dart';
 
-import '../../../domain/models/enums.dart';
-import 'folders.dart';
+import 'package:verengai/domain/models/enums.dart';
+import 'package:verengai/data/db/tables/folders.dart';
 
 /// One imported PDF.
 ///

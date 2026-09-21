@@ -2,19 +2,19 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../features/document/presentation/bookmarks_screen.dart';
-import '../features/document/presentation/document_details_screen.dart';
-import '../features/document/presentation/highlights_screen.dart';
-import '../features/document/presentation/notes_screen.dart';
-import '../features/home/presentation/home_screen.dart';
-import '../features/library/presentation/folder_screen.dart';
-import '../features/library/presentation/library_screen.dart';
-import '../features/library/presentation/library_search_screen.dart';
-import '../features/reader/presentation/reader_screen.dart';
-import '../features/settings/presentation/about_screen.dart';
-import '../features/settings/presentation/settings_screen.dart';
-import '../features/statistics/presentation/history_screen.dart';
-import '../features/statistics/presentation/statistics_screen.dart';
+import 'package:verengai/features/document/presentation/bookmarks_screen.dart';
+import 'package:verengai/features/document/presentation/document_details_screen.dart';
+import 'package:verengai/features/document/presentation/highlights_screen.dart';
+import 'package:verengai/features/document/presentation/notes_screen.dart';
+import 'package:verengai/features/home/presentation/home_screen.dart';
+import 'package:verengai/features/library/presentation/folder_screen.dart';
+import 'package:verengai/features/library/presentation/library_screen.dart';
+import 'package:verengai/features/library/presentation/library_search_screen.dart';
+import 'package:verengai/features/reader/presentation/reader_screen.dart';
+import 'package:verengai/features/settings/presentation/about_screen.dart';
+import 'package:verengai/features/settings/presentation/settings_screen.dart';
+import 'package:verengai/features/statistics/presentation/history_screen.dart';
+import 'package:verengai/features/statistics/presentation/statistics_screen.dart';
 
 final _rootNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'root');
 

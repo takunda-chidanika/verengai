@@ -6,11 +6,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:share_plus/share_plus.dart';
 
-import '../../../core/platform/dnd_channel.dart';
-import '../../../core/widgets/confirm_dialog.dart';
-import '../../../data/providers.dart';
-import '../../../domain/models/enums.dart';
-import '../providers/settings_providers.dart';
+import 'package:verengai/core/platform/dnd_channel.dart';
+import 'package:verengai/core/widgets/confirm_dialog.dart';
+import 'package:verengai/data/providers.dart';
+import 'package:verengai/domain/models/enums.dart';
+import 'package:verengai/features/settings/providers/settings_providers.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});

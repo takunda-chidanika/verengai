@@ -1,5 +1,5 @@
-import '../../domain/models/enums.dart';
-import '../db/app_database.dart';
+import 'package:verengai/domain/models/enums.dart';
+import 'package:verengai/data/db/app_database.dart';
 
 /// App-wide settings, as opposed to the per-document ones in [ReadingStateRepository].
 class PreferenceRepository {

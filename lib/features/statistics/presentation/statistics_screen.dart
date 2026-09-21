@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/utils/date_format.dart';
-import '../../../domain/models/stats_summary.dart';
-import '../providers/statistics_providers.dart';
+import 'package:verengai/core/utils/date_format.dart';
+import 'package:verengai/domain/models/stats_summary.dart';
+import 'package:verengai/features/statistics/providers/statistics_providers.dart';
 
 /// Reading statistics, per BRD section 24.
 ///

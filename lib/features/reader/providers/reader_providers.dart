@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../data/db/app_database.dart';
-import '../../../data/providers.dart';
+import 'package:verengai/data/db/app_database.dart';
+import 'package:verengai/data/providers.dart';
 
 /// Identifies one page of one document, for the page-scoped providers below.
 typedef PageRef = ({int documentId, int pageNumber});

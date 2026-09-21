@@ -1,8 +1,8 @@
 import 'package:drift/drift.dart';
 
-import '../../domain/models/enums.dart';
-import '../../domain/models/highlight_rects.dart';
-import '../db/app_database.dart';
+import 'package:verengai/domain/models/enums.dart';
+import 'package:verengai/domain/models/highlight_rects.dart';
+import 'package:verengai/data/db/app_database.dart';
 
 class AnnotationRepository {
   AnnotationRepository(this._db);

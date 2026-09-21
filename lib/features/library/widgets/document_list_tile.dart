@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/utils/date_format.dart';
-import '../../../core/widgets/progress_ring.dart';
-import '../../../data/db/app_database.dart';
-import '../../../domain/models/document_x.dart';
-import '../../../domain/models/enums.dart';
+import 'package:verengai/core/utils/date_format.dart';
+import 'package:verengai/core/widgets/progress_ring.dart';
+import 'package:verengai/data/db/app_database.dart';
+import 'package:verengai/domain/models/document_x.dart';
+import 'package:verengai/domain/models/enums.dart';
 
 /// One document in the library list.
 ///

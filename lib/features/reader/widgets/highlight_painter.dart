@@ -2,10 +2,10 @@ import 'dart:ui';
 
 import 'package:pdfrx/pdfrx.dart';
 
-import '../../../core/theme/reader_theme.dart';
-import '../../../core/utils/pdf_geometry.dart';
-import '../../../data/db/app_database.dart';
-import '../../../domain/models/enums.dart';
+import 'package:verengai/core/theme/reader_theme.dart';
+import 'package:verengai/core/utils/pdf_geometry.dart';
+import 'package:verengai/data/db/app_database.dart';
+import 'package:verengai/domain/models/enums.dart';
 
 /// Draws highlights and underlines over the rendered page.
 ///

@@ -2,21 +2,21 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/utils/debouncer.dart';
-import '../../../core/widgets/confirm_dialog.dart';
-import '../../../core/widgets/empty_state.dart';
-import '../../../data/db/app_database.dart';
-import '../../../data/providers.dart';
-import '../../../domain/models/enums.dart';
-import '../../../domain/models/library_query.dart';
-import '../../../domain/services/import_pdf_service.dart';
-import '../../import/providers/import_controller.dart';
-import '../../settings/providers/settings_providers.dart';
-import '../providers/folder_providers.dart';
-import '../providers/library_providers.dart';
-import '../widgets/document_actions_sheet.dart';
-import '../widgets/document_grid_tile.dart';
-import '../widgets/document_list_tile.dart';
+import 'package:verengai/core/utils/debouncer.dart';
+import 'package:verengai/core/widgets/confirm_dialog.dart';
+import 'package:verengai/core/widgets/empty_state.dart';
+import 'package:verengai/data/db/app_database.dart';
+import 'package:verengai/data/providers.dart';
+import 'package:verengai/domain/models/enums.dart';
+import 'package:verengai/domain/models/library_query.dart';
+import 'package:verengai/domain/services/import_pdf_service.dart';
+import 'package:verengai/features/import/providers/import_controller.dart';
+import 'package:verengai/features/settings/providers/settings_providers.dart';
+import 'package:verengai/features/library/providers/folder_providers.dart';
+import 'package:verengai/features/library/providers/library_providers.dart';
+import 'package:verengai/features/library/widgets/document_actions_sheet.dart';
+import 'package:verengai/features/library/widgets/document_grid_tile.dart';
+import 'package:verengai/features/library/widgets/document_list_tile.dart';
 
 /// The library: every imported document, sorted onto shelves, with folders at the root.
 class LibraryScreen extends ConsumerStatefulWidget {

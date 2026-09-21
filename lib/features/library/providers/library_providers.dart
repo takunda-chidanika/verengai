@@ -1,9 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../data/db/app_database.dart';
-import '../../../data/providers.dart';
-import '../../../domain/models/enums.dart';
-import '../../../domain/models/library_query.dart';
+import 'package:verengai/data/db/app_database.dart';
+import 'package:verengai/data/providers.dart';
+import 'package:verengai/domain/models/enums.dart';
+import 'package:verengai/domain/models/library_query.dart';
 
 /// The documents matching a query.
 ///

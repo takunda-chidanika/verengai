@@ -2,13 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/widgets/confirm_dialog.dart';
-import '../../../data/db/app_database.dart';
-import '../../../data/providers.dart';
-import '../../../domain/models/document_x.dart';
-import '../../../domain/models/enums.dart';
-import '../providers/folder_providers.dart';
-import 'move_to_folder_sheet.dart';
+import 'package:verengai/core/widgets/confirm_dialog.dart';
+import 'package:verengai/data/db/app_database.dart';
+import 'package:verengai/data/providers.dart';
+import 'package:verengai/domain/models/document_x.dart';
+import 'package:verengai/domain/models/enums.dart';
+import 'package:verengai/features/library/providers/folder_providers.dart';
+import 'package:verengai/features/library/widgets/move_to_folder_sheet.dart';
 
 /// Everything you can do to a document, from BRD section 25.
 class DocumentActionsSheet extends ConsumerWidget {

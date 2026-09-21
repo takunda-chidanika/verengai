@@ -1,7 +1,7 @@
 import 'package:drift/drift.dart';
 
-import '../app_database.dart';
-import '../tables/preferences.dart';
+import 'package:verengai/data/db/app_database.dart';
+import 'package:verengai/data/db/tables/preferences.dart';
 
 part 'preference_dao.g.dart';
 

@@ -1,7 +1,7 @@
 import 'dart:async';
 
-import '../../core/constants.dart';
-import '../../data/repositories/session_repository.dart';
+import 'package:verengai/core/constants.dart';
+import 'package:verengai/data/repositories/session_repository.dart';
 
 /// Measures how long a document was actually read for.
 ///

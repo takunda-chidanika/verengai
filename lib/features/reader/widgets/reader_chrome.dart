@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'page_indicator.dart';
+import 'package:verengai/features/reader/widgets/page_indicator.dart';
 
 /// The reader's controls, overlaid on the page and hidden by default.
 ///

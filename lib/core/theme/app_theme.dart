@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../domain/models/enums.dart';
-import 'app_colors.dart';
+import 'package:verengai/domain/models/enums.dart';
+import 'package:verengai/core/theme/app_colors.dart';
 
 /// Builds the three Material 3 themes.
 ///

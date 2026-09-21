@@ -31,8 +31,10 @@ linter:
   # `// ignore_for_file: name_of_lint` syntax on the line or in the file
   # producing the lint.
   rules:
-    # avoid_print: false  # Uncomment to disable the `avoid_print` rule
-    # prefer_single_quotes: true  # Uncomment to enable the `prefer_single_quotes` rule
+    # Imports within the package are always package: imports, never relative. Relative paths
+    # climbing three or four levels say nothing about where a file actually lives, and they break
+    # the moment a file moves.
+    - always_use_package_imports
 
 # Additional information about this file can be found at
 # https://dart.dev/guides/language/analysis-options

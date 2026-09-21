@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/widgets/empty_state.dart';
-import '../../../data/providers.dart';
-import '../../../domain/models/enums.dart';
-import '../providers/document_providers.dart';
+import 'package:verengai/core/widgets/empty_state.dart';
+import 'package:verengai/data/providers.dart';
+import 'package:verengai/domain/models/enums.dart';
+import 'package:verengai/features/document/providers/document_providers.dart';
 
 /// Every highlight and underline in one document, per BRD section 20.
 class HighlightsScreen extends ConsumerWidget {

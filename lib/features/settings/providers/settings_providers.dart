@@ -1,10 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../data/providers.dart';
-import '../../../domain/models/enums.dart';
-import '../../../core/platform/dnd_channel.dart';
-import '../../../domain/services/focus_mode.dart';
-import '../../../domain/services/metadata_backup.dart';
+import 'package:verengai/data/providers.dart';
+import 'package:verengai/domain/models/enums.dart';
+import 'package:verengai/core/platform/dnd_channel.dart';
+import 'package:verengai/domain/services/focus_mode.dart';
+import 'package:verengai/domain/services/metadata_backup.dart';
 
 final appThemeModeProvider = StreamProvider<AppThemeMode>(
   (ref) => ref.watch(preferenceRepositoryProvider).watchAppTheme(),

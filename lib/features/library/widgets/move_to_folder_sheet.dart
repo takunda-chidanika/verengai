@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../data/db/app_database.dart';
-import '../providers/folder_providers.dart';
+import 'package:verengai/data/db/app_database.dart';
+import 'package:verengai/features/library/providers/folder_providers.dart';
 
 /// Picks a destination folder.
 ///
