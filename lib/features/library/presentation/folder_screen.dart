@@ -34,6 +34,7 @@ class FolderScreen extends ConsumerWidget {
         const [];
 
     final folders = ref.read(folderRepositoryProvider);
+    final storage = ref.read(libraryStorageProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -49,7 +50,7 @@ class FolderScreen extends ConsumerWidget {
                     label: 'Folder name',
                     confirmLabel: 'Create',
                   );
-                  if (name != null) await folders.create(name, parentId: folderId);
+                  if (name != null) await folders.create(name, parentId: folderId, storage: storage);
                 case 'rename':
                   final name = await promptForText(
                     context,
@@ -57,7 +58,7 @@ class FolderScreen extends ConsumerWidget {
                     initialValue: folder?.name,
                     label: 'Folder name',
                   );
-                  if (name != null) await folders.rename(folderId, name);
+                  if (name != null) await folders.rename(folderId, name, storage: storage);
                 case 'move':
                   if (!context.mounted) return;
                   MoveToFolderSheet.show(
@@ -78,7 +79,7 @@ class FolderScreen extends ConsumerWidget {
                     destructive: true,
                   );
                   if (confirmed) {
-                    final deleted = await folders.delete(folderId);
+                    final deleted = await folders.delete(folderId, storage: storage);
                     if (!context.mounted) return;
                     if (deleted) {
                       context.pop();
@@ -151,7 +152,7 @@ class FolderScreen extends ConsumerWidget {
                 label: 'Folder name',
                 confirmLabel: 'Create',
               );
-              if (name != null) await folders.create(name, parentId: folderId);
+              if (name != null) await folders.create(name, parentId: folderId, storage: storage);
             },
             child: const Icon(Icons.create_new_folder_outlined),
           ),

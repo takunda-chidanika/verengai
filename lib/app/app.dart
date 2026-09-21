@@ -1,10 +1,13 @@
 import 'dart:ui';
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:verengai/core/constants.dart';
+import 'package:verengai/data/providers.dart';
 import 'package:verengai/core/theme/app_theme.dart';
 import 'package:verengai/domain/models/enums.dart';
 import 'package:verengai/domain/services/import_pdf_service.dart';
@@ -42,6 +45,16 @@ class _VerengaiAppState extends ConsumerState<VerengaiApp> with WidgetsBindingOb
 
   @override
   void didChangePlatformBrightness() => setState(() {});
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) return;
+    // Coming back is the moment to catch anything changed in the folder while the app was away.
+    // The watcher cannot be relied on for that: shared storage is a FUSE mount, where inotify does
+    // not reliably report writes made by other processes.
+    ref.invalidate(storageAccessProvider);
+    unawaited(ref.read(librarySyncProvider).scan());
+  }
 
   @override
   Widget build(BuildContext context) {

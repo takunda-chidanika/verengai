@@ -15,6 +15,7 @@ import 'package:verengai/features/settings/providers/settings_providers.dart';
 import 'package:verengai/features/library/providers/folder_providers.dart';
 import 'package:verengai/features/library/providers/library_providers.dart';
 import 'package:verengai/features/library/widgets/document_actions_sheet.dart';
+import 'package:verengai/features/library/widgets/storage_gate.dart';
 import 'package:verengai/features/library/widgets/document_grid_tile.dart';
 import 'package:verengai/features/library/widgets/document_list_tile.dart';
 
@@ -127,7 +128,10 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                         confirmLabel: 'Create',
                       );
                       if (name != null) {
-                        await ref.read(folderRepositoryProvider).create(name);
+                        await ref.read(folderRepositoryProvider).create(
+                          name,
+                          storage: ref.read(libraryStorageProvider),
+                        );
                       }
                       return;
                     }
@@ -158,7 +162,8 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
             : const Icon(Icons.add),
         label: Text(importing ? 'Importing' : 'Import PDF'),
       ),
-      body: documents.when(
+      body: StorageGate(
+        child: documents.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, _) => EmptyState(
           icon: Icons.error_outline,
@@ -170,7 +175,8 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
           return view == LibraryView.grid
               ? _grid(items, folders)
               : _list(items, folders);
-        },
+          },
+        ),
       ),
     );
   }

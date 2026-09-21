@@ -1,7 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:verengai/data/db/app_database.dart';
+import 'package:verengai/core/platform/storage_channel.dart';
 import 'package:verengai/data/files/library_storage.dart';
+import 'package:verengai/domain/services/library_sync.dart';
 import 'package:verengai/data/repositories/annotation_repository.dart';
 import 'package:verengai/data/repositories/document_repository.dart';
 import 'package:verengai/data/repositories/folder_repository.dart';
@@ -51,3 +53,21 @@ final preferenceRepositoryProvider = Provider<PreferenceRepository>(
 );
 
 final libraryStorageProvider = Provider<LibraryStorage>((ref) => LibraryStorage());
+
+/// Keeps the library and the Verengai folder in step.
+final librarySyncProvider = Provider<LibrarySync>((ref) {
+  final sync = LibrarySync(
+    storage: ref.watch(libraryStorageProvider),
+    documents: ref.watch(documentRepositoryProvider),
+    folders: ref.watch(folderRepositoryProvider),
+    database: ref.watch(appDatabaseProvider),
+  );
+  ref.onDispose(sync.dispose);
+  return sync;
+});
+
+/// Whether the app may write to shared storage. Re-checked on resume, because it can be revoked
+/// from system settings at any moment.
+final storageAccessProvider = FutureProvider<bool>(
+  (ref) => const StorageChannel().hasAccess(),
+);

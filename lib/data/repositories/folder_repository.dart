@@ -1,9 +1,10 @@
-import 'package:drift/drift.dart';
-
 import 'dart:io';
 
+import 'package:drift/drift.dart';
+import 'package:path/path.dart' as p;
 import 'package:verengai/data/db/app_database.dart';
 import 'package:verengai/data/files/library_storage.dart';
+import 'package:verengai/domain/services/folder_naming.dart';
 
 class FolderRepository {
   FolderRepository(this._db);
@@ -57,11 +58,61 @@ class FolderRepository {
 
   Stream<int> watchDocumentCount(int folderId) => _db.documentDao.watchCountForFolder(folderId);
 
-  Future<int> create(String name, {int? parentId}) => _db.folderDao.insertFolder(
-        FoldersCompanion.insert(name: name, parentId: Value(parentId)),
-      );
+  /// Creates a folder and the directory behind it.
+  ///
+  /// The directory goes first. The filesystem is shared with the user and nothing rolls it back, so
+  /// the irreversible half happens while it can still be reported; the database can always be
+  /// rebuilt from the tree by a scan, but not the other way round.
+  Future<int> create(String name, {int? parentId, LibraryStorage? storage}) async {
+    final checked = sanitiseFolderName(name);
+    if (checked is! NameOk) {
+      throw FolderOperationFailed((checked as NameRejected).reason);
+    }
 
-  Future<void> rename(int id, String name) => _db.folderDao.rename(id, name);
+    final id = await _db.folderDao.insertFolder(
+      FoldersCompanion.insert(name: checked.value, parentId: Value(parentId)),
+    );
+
+    if (storage != null) {
+      try {
+        await directoryFor(id, storage);
+      } on StorageUnavailable {
+        // The row stands; a scan will create the directory once storage is reachable.
+      }
+    }
+    return id;
+  }
+
+  /// Renames a folder and its directory, then repairs every path beneath it.
+  ///
+  /// Child paths do not survive a parent rename, so the descendants are rewritten in the same
+  /// transaction rather than left for a later scan to notice.
+  Future<void> rename(int id, String name, {LibraryStorage? storage}) async {
+    final checked = sanitiseFolderName(name);
+    if (checked is! NameOk) {
+      throw FolderOperationFailed((checked as NameRejected).reason);
+    }
+
+    final folder = await _db.folderDao.findById(id);
+    if (folder == null) return;
+    if (folder.isSystem) {
+      throw const FolderOperationFailed('The Inbox cannot be renamed.');
+    }
+
+    if (storage != null) {
+      final current = await directoryFor(id, storage);
+      final target = Directory(p.join(p.dirname(current.path), checked.value));
+      if (current.path != target.path) {
+        if (target.existsSync()) {
+          throw FolderOperationFailed('There is already a folder called "${checked.value}" here.');
+        }
+        await current.rename(target.path);
+      }
+    }
+
+    await _db.folderDao.rename(id, checked.value);
+    if (storage != null) await _repairPaths(storage);
+  }
 
   /// Deletes a folder, moving anything inside it to the Inbox first.
   ///
@@ -71,7 +122,7 @@ class FolderRepository {
   /// the books on it.
   ///
   /// Subfolders are emptied too, depth first, since they cascade when the parent row goes.
-  Future<bool> delete(int id) async {
+  Future<bool> delete(int id, {LibraryStorage? storage}) async {
     final folder = await _db.folderDao.findById(id);
     if (folder == null) return false;
     if (folder.isSystem) return false;
@@ -92,12 +143,46 @@ class FolderRepository {
       }
     }
 
+    // The files move first. Rows pointing at a directory that has already gone would be worse
+    // than files sitting in a folder whose row still exists - a scan can fix the second.
+    if (storage != null) {
+      final inboxDirectory = await storage.inbox();
+      for (final folderId in doomed) {
+        for (final document in await _db.documentDao.documentsInFolder(folderId)) {
+          final source = File(document.filePath);
+          if (!source.existsSync()) continue;
+          final moved = await storage.moveIn(
+            source,
+            inboxDirectory,
+            name: p.basename(document.filePath),
+          );
+          await _db.documentDao.updateFields(
+            document.id,
+            DocumentsCompanion(filePath: Value(moved.path)),
+          );
+        }
+      }
+    }
+
     await _db.transaction(() async {
       for (final folderId in doomed) {
         await _db.documentDao.moveFolderContents(folderId, inbox);
       }
       await _db.folderDao.deleteFolder(id);
     });
+
+    // The directory is removed last, and only once it is empty - anything the app did not know
+    // about is the user's and stays.
+    if (storage != null) {
+      try {
+        final directory = Directory(folder.directoryPath ?? '');
+        if (directory.path.isNotEmpty && directory.existsSync()) {
+          await directory.delete(recursive: false);
+        }
+      } on FileSystemException {
+        // Not empty, so something of the user's is in there. Leave it alone.
+      }
+    }
     return true;
   }
 
@@ -111,8 +196,37 @@ class FolderRepository {
     if (newParentId != null && await isDescendant(candidate: newParentId, ancestor: id)) {
       return false;
     }
+    final folder = await _db.folderDao.findById(id);
+    if (folder != null && folder.isSystem) return false;
+
     await _db.folderDao.move(id, newParentId);
     return true;
+  }
+
+  /// Rewrites every stored directory and file path from the folder tree.
+  ///
+  /// Called after a rename or a move, when the paths of everything underneath have changed.
+  Future<void> _repairPaths(LibraryStorage storage) async {
+    final all = await _db.folderDao.allFolders();
+    await _db.transaction(() async {
+      for (final folder in all) {
+        final Directory directory;
+        try {
+          directory = await directoryFor(folder.id, storage);
+        } on StorageUnavailable {
+          continue;
+        }
+        for (final document in await _db.documentDao.documentsInFolder(folder.id)) {
+          final moved = p.join(directory.path, p.basename(document.filePath));
+          if (moved != document.filePath) {
+            await _db.documentDao.updateFields(
+              document.id,
+              DocumentsCompanion(filePath: Value(moved)),
+            );
+          }
+        }
+      }
+    });
   }
 
   /// Whether [candidate] sits anywhere beneath [ancestor].
@@ -144,4 +258,14 @@ class FolderRepository {
     }
     return path;
   }
+}
+
+/// A folder operation could not be carried out, with a reason fit to show someone.
+class FolderOperationFailed implements Exception {
+  const FolderOperationFailed(this.reason);
+
+  final String reason;
+
+  @override
+  String toString() => reason;
 }

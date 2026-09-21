@@ -58,6 +58,18 @@ Future<void> bootstrap() async {
         ErrorWidget.builder = (details) => const _SomethingWentWrong();
       }
 
+      // The folder is the truth, so the library is reconciled against it before anything is shown,
+      // and then watched while the app runs.
+      unawaited(() async {
+        try {
+          final sync = container.read(librarySyncProvider);
+          await sync.scan();
+          await sync.watch();
+        } catch (error) {
+          debugPrint('Verengai: could not sync the library folder: $error');
+        }
+      }());
+
       runApp(
         UncontrolledProviderScope(
           container: container,

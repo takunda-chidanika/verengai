@@ -8,6 +8,7 @@ import 'package:share_plus/share_plus.dart';
 
 import 'package:verengai/core/platform/dnd_channel.dart';
 import 'package:verengai/core/widgets/confirm_dialog.dart';
+import 'package:verengai/data/files/library_storage.dart';
 import 'package:verengai/data/providers.dart';
 import 'package:verengai/domain/models/enums.dart';
 import 'package:verengai/features/settings/providers/settings_providers.dart';
@@ -88,12 +89,22 @@ class SettingsScreen extends ConsumerWidget {
               storage == null ? 'Working it out' : _bytes(storage),
             ),
           ),
+          ListTile(
+            leading: const Icon(Icons.folder_outlined),
+            title: const Text('Where your documents live'),
+            subtitle: Text(
+              'In a folder called ${LibraryStorage.folderName} on this device, arranged into the '
+              'same folders you see here. Open it in any file manager, and anything you drop in '
+              'shows up in the app.',
+            ),
+          ),
           const ListTile(
             leading: Icon(Icons.lock_outline),
             title: Text('Everything stays on this device'),
             subtitle: Text(
-              'Verengai copies each PDF into its own storage so it can always open it. Nothing '
-              'is uploaded and no account is needed.',
+              'Nothing is uploaded and no account is needed. Because the folder is yours rather '
+              'than the app\'s, your documents survive uninstalling Verengai - and other apps with '
+              'storage access can see them, as they can any other folder.',
             ),
           ),
 

@@ -126,6 +126,9 @@ class DocumentDao extends DatabaseAccessor<AppDatabase> with _$DocumentDaoMixin 
   Future<int> updateFields(int id, DocumentsCompanion changes) =>
       (update(documents)..where((d) => d.id.equals(id))).write(changes);
 
+  Future<List<Document>> documentsInFolder(int folderId) =>
+      (select(documents)..where((d) => d.folderId.equals(folderId))).get();
+
   /// Repoints every document in one folder at another.
   Future<int> moveFolderContents(int fromFolderId, int toFolderId) =>
       (update(documents)..where((d) => d.folderId.equals(fromFolderId))).write(
