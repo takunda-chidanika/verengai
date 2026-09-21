@@ -5,16 +5,20 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:pdfrx/pdfrx.dart';
+import 'package:screen_brightness/screen_brightness.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../../../core/constants.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/reader_theme.dart';
 import '../../../data/db/app_database.dart';
 import '../../../data/providers.dart';
 import '../../../domain/models/enums.dart';
+import '../../../domain/services/reading_state_recorder.dart';
 import '../providers/reader_providers.dart';
 import '../widgets/page_layouts.dart';
 import '../widgets/reader_chrome.dart';
+import '../widgets/reader_settings_sheet.dart';
 
 /// The reading surface.
 ///
@@ -35,11 +39,14 @@ class ReaderScreen extends ConsumerStatefulWidget {
 class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   final _controller = PdfViewerController();
 
+  ReadingStateRecorder? _recorder;
   Timer? _chromeTimer;
   bool _chromeVisible = true;
+  bool _restored = false;
   int _currentPage = 1;
   int _totalPages = 0;
   OrientationLock _appliedOrientation = OrientationLock.auto;
+  double? _appliedBrightness;
 
   @override
   void initState() {
@@ -53,6 +60,11 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   @override
   void dispose() {
     _chromeTimer?.cancel();
+    // Detached and flushed before the widget goes, so an ordinary back press still saves.
+    unawaited(_recorder?.dispose());
+    if (_appliedBrightness != null) {
+      unawaited(ScreenBrightness.instance.resetApplicationScreenBrightness());
+    }
     WakelockPlus.disable();
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     SystemChrome.setPreferredOrientations(DeviceOrientation.values);
@@ -81,7 +93,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
 
   // --- viewer callbacks ------------------------------------------------------------------------
 
-  void _onViewerReady(PdfDocument document, PdfViewerController controller) {
+  Future<void> _onViewerReady(PdfDocument document, PdfViewerController controller) async {
     _totalPages = document.pages.length;
     _currentPage = controller.pageNumber ?? 1;
 
@@ -91,15 +103,32 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
       ref.read(documentRepositoryProvider).setTotalPages(widget.documentId, _totalPages);
     }
 
+    final recorder = _recorder ??= ReadingStateRecorder(
+      repository: ref.read(readingStateRepositoryProvider),
+      controller: controller,
+      documentId: widget.documentId,
+    );
+
+    // An explicit page - from a bookmark or a search hit - beats the saved position; otherwise put
+    // the reader back exactly where they were, down to the scroll offset and zoom.
     final target = widget.initialPage;
     if (target != null && target >= 1 && target <= _totalPages) {
-      controller.goToPage(pageNumber: target, duration: Duration.zero);
+      await controller.goToPage(pageNumber: target, duration: Duration.zero);
+    } else {
+      final saved = await ref.read(readingStateRepositoryProvider).load(widget.documentId);
+      if (saved != null) await recorder.restore(saved);
     }
 
-    if (mounted) setState(() {});
+    if (mounted) {
+      setState(() {
+        _restored = true;
+        _currentPage = controller.pageNumber ?? _currentPage;
+      });
+    }
   }
 
   void _onPageChanged(int? page) {
+    _recorder?.onPageChanged();
     if (page == null || page == _currentPage) return;
     setState(() => _currentPage = page);
   }
@@ -289,6 +318,21 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     if (mounted) _scheduleHide();
   }
 
+  /// Applies the document's brightness preference.
+  ///
+  /// A null value means "leave the system alone", which is not the same as a brightness of zero -
+  /// automatic brightness is doing something useful outdoors and should not be overridden unless
+  /// the reader asked.
+  void _applyBrightness(double? value) {
+    if (value == _appliedBrightness) return;
+    _appliedBrightness = value;
+    if (value == null) {
+      unawaited(ScreenBrightness.instance.resetApplicationScreenBrightness());
+    } else {
+      unawaited(ScreenBrightness.instance.setApplicationScreenBrightness(value.clamp(0.0, 1.0)));
+    }
+  }
+
   /// Applies the document's orientation preference, and only when it actually changes - calling
   /// into SystemChrome on every rebuild would fight the device's own rotation handling.
   void _applyOrientation(OrientationLock lock) {
@@ -326,6 +370,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
         const [];
 
     _applyOrientation(settings?.orientation ?? OrientationLock.auto);
+    _applyBrightness(settings?.brightness);
 
     // The reader carries its own theme regardless of the app's, because the page is the subject and
     // the surround should stay out of the way.
@@ -364,7 +409,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                   onBack: () => context.pop(),
                   onToggleBookmark: _toggleBookmark,
                   onSearch: () => _notYet('Searching inside a document'),
-                  onSettings: () => _notYet('Reading settings'),
+                  onSettings: () => ReaderSettingsSheet.show(context, widget.documentId),
                   onOverflow: () => _showOverflow(settings),
                   onPageSelected: _goToPage,
                   onTapIndicator: _promptForPage,
@@ -380,7 +425,28 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   Widget _buildViewer(Document document, DocumentSetting? settings, Color gutter) {
     final mode = settings?.pageMode ?? PageMode.continuous;
     final direction = settings?.readingDirection ?? ReadingDirection.vertical;
+    final readerTheme = settings?.theme ?? ReaderThemeMode.light;
 
+    // The page is held back until the saved position has been applied. Without this the reader
+    // sees page 1 for a frame before being thrown to page 47, which reads as a glitch even though
+    // the restore worked perfectly.
+    return AnimatedOpacity(
+      opacity: _restored ? 1 : 0,
+      duration: const Duration(milliseconds: 120),
+      child: ReaderTheme.apply(
+        mode: readerTheme,
+        invertPages: settings?.invertPages ?? true,
+        child: _viewer(document, mode, direction, gutter),
+      ),
+    );
+  }
+
+  Widget _viewer(
+    Document document,
+    PageMode mode,
+    ReadingDirection direction,
+    Color gutter,
+  ) {
     return PdfViewer.file(
       document.filePath,
       controller: _controller,

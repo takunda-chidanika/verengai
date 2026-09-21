@@ -11,9 +11,9 @@ Codegen throughout is `dart run build_runner build -d`.
 
 | Phase | Tasks | Focus | Status |
 |---|---|---|---|
-| 1 | 16 | Foundation | Tasks complete, gate pending |
+| 1 | 16 | Foundation | Complete (APK gate deferred) |
 | 2 | 13 | PDF engine | Complete |
-| 3 | 10 | Reading persistence | Not started |
+| 3 | 10 | Reading persistence | Code complete, device matrix pending |
 | 4 | 21 | Library | In progress |
 | 5 | 14 | Reading tools | Not started |
 | 6 | 10 | Tracking | Not started |
@@ -66,16 +66,16 @@ Codegen throughout is `dart run build_runner build -d`.
 
 ## Phase 3 — Reading persistence _(depends on Gate 2)_
 
-- [ ] **P3-01** `ReadingSnapshot` model and `ReadingStateRepository.save()` as one transaction covering settings, `currentPage`, `maxPageReached`, `lastOpenedAt` and status transitions. `[FR-007, FR-008, FR-009]`
-- [ ] **P3-02** `captureSnapshot` / `restoreSnapshot` maths, with unit tests over synthetic layouts. `[FR-007, FR-008, FR-009]`
-- [ ] **P3-03** `ReadingStateRecorder`: 600 ms debounce, immediate page-change flush, lifecycle flush, dispose flush. `[FR-007, FR-008, FR-009]`
-- [ ] **P3-04** Wire the recorder into `ReaderScreen`; restore from `onViewerReady` behind a themed placeholder. `[FR-007, FR-008, FR-009]`
-- [ ] **P3-05** `didChangeMetrics` re-apply so page and offset survive rotation. `[FR-008]`
-- [ ] **P3-06** `ReaderSettingsSheet`: theme, page mode, direction, brightness, orientation — each writing `DocumentSettings` immediately. `[FR-010]`
-- [ ] **P3-07** `reader_theme.dart` colour filters applied around `PdfViewer`, with the page gutter colour per theme. `[FR-010]`
-- [ ] **P3-08** Brightness applied on reader enter and reset on exit. `[FR-010]`
-- [ ] **P3-09** Persisted page mode, direction and orientation applied on open. `[FR-010]`
-- [ ] **P3-10** Run and record the resume matrix in the README. `[FR-007..FR-010]`
+- [x] **P3-01** `ReadingSnapshot` model and `ReadingStateRepository.save()` as one transaction covering settings, `currentPage`, `maxPageReached`, `lastOpenedAt` and status transitions. `[FR-007, FR-008, FR-009]`
+- [x] **P3-02** `captureSnapshot` / `restoreSnapshot` maths, with unit tests over synthetic layouts. `[FR-007, FR-008, FR-009]`
+- [x] **P3-03** `ReadingStateRecorder`: 600 ms debounce, immediate page-change flush, lifecycle flush, dispose flush. `[FR-007, FR-008, FR-009]`
+- [x] **P3-04** Wire the recorder into `ReaderScreen`; restore from `onViewerReady` behind a themed placeholder. `[FR-007, FR-008, FR-009]`
+- [x] **P3-05** `didChangeMetrics` re-apply so page and offset survive rotation. `[FR-008]`
+- [x] **P3-06** `ReaderSettingsSheet`: theme, page mode, direction, brightness, orientation — each writing `DocumentSettings` immediately. `[FR-010]`
+- [x] **P3-07** `reader_theme.dart` colour filters applied around `PdfViewer`, with the page gutter colour per theme. `[FR-010]`
+- [x] **P3-08** Brightness applied on reader enter and reset on exit. `[FR-010]`
+- [x] **P3-09** Persisted page mode, direction and orientation applied on open. `[FR-010]`
+- [ ] **P3-10** Run and record the resume matrix in the README. `[FR-007..FR-010]` **Blocked:** needs a build on the device; the code path is covered by unit tests in the meantime.
 
 > **Gate 3** — 7/7 of: back-press, home button, screen lock, task-kill from recents, "Don't keep activities", rotation, app reinstall-over — each resumes the same page, offset and zoom.
 
