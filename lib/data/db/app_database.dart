@@ -37,6 +37,7 @@ part 'app_database.g.dart';
     Preferences,
   ],
   daos: [DocumentDao, FolderDao, AnnotationDao, SessionDao, PreferenceDao],
+  include: {'tables/folders.drift'},
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor])
@@ -48,11 +49,20 @@ class AppDatabase extends _$AppDatabase {
   static const _dbName = 'verengai';
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  /// The name of the folder every unfiled document lives in.
+  static const inboxFolderName = 'Inbox';
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
-        onCreate: (m) async => m.createAll(),
+        onCreate: (m) async {
+          await m.createAll();
+          await _createInbox();
+        },
+        onUpgrade: (m, from, to) async {
+          if (from < 2) await _upgradeToV2(m);
+        },
         beforeOpen: (details) async {
           // Cascades are what keep annotations from outliving their document, and SQLite leaves
           // foreign keys off unless asked - per connection, so this belongs here rather than in a
@@ -60,4 +70,50 @@ class AppDatabase extends _$AppDatabase {
           await customStatement('PRAGMA foreign_keys = ON');
         },
       );
+
+  Future<int> _createInbox() async {
+    return into(folders).insert(
+      FoldersCompanion.insert(name: inboxFolderName, isSystem: const Value(true)),
+    );
+  }
+
+  /// v1 kept files in app-private storage and let a document sit in no folder at all. v2 gives
+  /// every document a folder, because every document is now a file in a real directory.
+  ///
+  /// Foreign keys have to be off for this: making `folderId` NOT NULL means rebuilding the table,
+  /// and the old and new tables coexist for part of it. `PRAGMA foreign_keys` is a no-op inside a
+  /// transaction, so it is set around one rather than within it.
+  Future<void> _upgradeToV2(Migrator m) async {
+    await customStatement('PRAGMA foreign_keys = OFF');
+    try {
+      await transaction(() async {
+        // Folders first: they are the target of the foreign key that is about to become required.
+        await m.addColumn(folders, folders.directoryPath);
+        await m.addColumn(folders, folders.isSystem);
+
+        // The Inbox has to exist before any document can be pointed at it.
+        final existing = await (select(folders)
+              ..where((f) => f.isSystem.equals(true))
+              ..limit(1))
+            .getSingleOrNull();
+        final inboxId = existing?.id ?? await _createInbox();
+
+        // Rebuild documents: folderId becomes NOT NULL, and anything previously unfiled lands in
+        // the Inbox rather than being dropped.
+        await m.alterTable(
+          TableMigration(
+            documents,
+            columnTransformer: {
+              documents.folderId: CustomExpression<int>('COALESCE(folder_id, $inboxId)'),
+            },
+            newColumns: [documents.missingSince],
+          ),
+        );
+
+        await m.create(idxFoldersSiblingName);
+      });
+    } finally {
+      await customStatement('PRAGMA foreign_keys = ON');
+    }
+  }
 }

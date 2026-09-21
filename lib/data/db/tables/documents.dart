@@ -22,16 +22,22 @@ class Documents extends Table {
   /// The name the file arrived with, kept for sharing and for the details screen.
   TextColumn get fileName => text()();
 
-  /// Absolute path inside app-private storage. Imports are always copied there.
+  /// Absolute path inside the Verengai folder on shared storage.
+  ///
+  /// A real filesystem path, not a content URI: the library lives somewhere the user can open in a
+  /// file manager, so the app works with it the same way anything else would.
   TextColumn get filePath => text()();
 
   TextColumn get fileHash => text().unique()();
   IntColumn get fileSizeBytes => integer()();
 
-  /// Null means the document sits at the top of the library rather than in a folder. Deleting a
-  /// folder sets this to null rather than deleting the books inside it.
+  /// Every document lives in a directory, because every document is a file in one. Unfiled
+  /// documents live in the system `Inbox` folder rather than in no folder at all.
+  ///
+  /// `restrict` rather than `cascade`: deleting a folder row must not be able to delete the user's
+  /// files as a side effect. The folder delete flow empties the folder first.
   IntColumn get folderId =>
-      integer().nullable().references(Folders, #id, onDelete: KeyAction.setNull)();
+      integer().references(Folders, #id, onDelete: KeyAction.restrict)();
 
   TextColumn get status =>
       textEnum<DocumentStatus>().withDefault(const Constant('unread'))();
@@ -46,6 +52,13 @@ class Documents extends Table {
 
   DateTimeColumn get lastOpenedAt => dateTime().nullable()();
   DateTimeColumn get completedAt => dateTime().nullable()();
+
+  /// Set when a scan cannot find the file any more.
+  ///
+  /// The row is kept rather than deleted: the notes, highlights, progress and reading history are
+  /// worth more than the row costs, and the hash means the file can be re-attached if it comes
+  /// back - restored from a backup, or simply moved back.
+  DateTimeColumn get missingSince => dateTime().nullable()();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
   DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
 }

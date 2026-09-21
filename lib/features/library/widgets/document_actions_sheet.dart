@@ -98,7 +98,12 @@ class DocumentActionsSheet extends ConsumerWidget {
                 Navigator.of(context).pop();
                 MoveToFolderSheet.show(
                   context,
-                  onSelected: (folderId) => documents.moveToFolder(document.id, folderId),
+                  onSelected: (folderId) async {
+                    // "Library root" now means the Inbox: a document always lives in a directory.
+                    final destination =
+                        folderId ?? await ref.read(folderRepositoryProvider).inboxId();
+                    await documents.moveToFolder(document.id, destination);
+                  },
                 );
               },
             ),

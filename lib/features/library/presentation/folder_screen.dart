@@ -72,14 +72,21 @@ class FolderScreen extends ConsumerWidget {
                   final confirmed = await confirm(
                     context,
                     title: 'Delete this folder?',
-                    message: 'Folders inside it go too. The documents are kept and moved back '
-                        'to the library root.',
+                    message: 'Folders inside it go too. The documents are kept and moved to '
+                        'your Inbox.',
                     confirmLabel: 'Delete',
                     destructive: true,
                   );
                   if (confirmed) {
-                    await folders.delete(folderId);
-                    if (context.mounted) context.pop();
+                    final deleted = await folders.delete(folderId);
+                    if (!context.mounted) return;
+                    if (deleted) {
+                      context.pop();
+                    } else {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('That folder could not be deleted.')),
+                      );
+                    }
                   }
               }
             },

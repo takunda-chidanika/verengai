@@ -36,6 +36,9 @@ class ImportController extends Notifier<bool> {
       if (picked.isEmpty) return const [];
 
       final service = ref.read(importServiceProvider);
+      // No folder named means unfiled, and unfiled means the Inbox - there is no longer anywhere
+      // for a document to sit outside a directory.
+      final destination = folderId ?? await ref.read(folderRepositoryProvider).inboxId();
       final results = <ImportResult>[];
       for (final file in picked) {
         final path = file.path;
@@ -43,7 +46,7 @@ class ImportController extends Notifier<bool> {
         results.add(await service.importFile(
           File(path),
           displayName: file.name,
-          folderId: folderId,
+          folderId: destination,
         ));
       }
       return results;
@@ -60,9 +63,10 @@ class ImportController extends Notifier<bool> {
   }) async {
     state = true;
     try {
+      final destination = folderId ?? await ref.read(folderRepositoryProvider).inboxId();
       return await ref
           .read(importServiceProvider)
-          .importFile(File(path), displayName: displayName, folderId: folderId);
+          .importFile(File(path), displayName: displayName, folderId: destination);
     } finally {
       state = false;
     }

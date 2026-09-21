@@ -3,6 +3,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:verengai/data/db/app_database.dart';
 import 'package:verengai/data/repositories/document_repository.dart';
+import 'package:verengai/data/repositories/folder_repository.dart';
 import 'package:verengai/data/repositories/reading_state_repository.dart';
 import 'package:verengai/domain/models/enums.dart';
 import 'package:verengai/domain/models/reading_snapshot.dart';
@@ -17,6 +18,7 @@ void main() {
     db = AppDatabase.forTesting(NativeDatabase.memory());
     reading = ReadingStateRepository(db);
     documents = DocumentRepository(db);
+    final inbox = await FolderRepository(db).inboxId();
     id = await documents.create(
       DocumentsCompanion.insert(
         title: 'Strategy and Innovation',
@@ -24,6 +26,7 @@ void main() {
         filePath: '/tmp/strategy.pdf',
         fileHash: 'hash',
         fileSizeBytes: 1,
+        folderId: inbox,
         totalPages: const Value(73),
       ),
     );
@@ -111,6 +114,7 @@ void main() {
         filePath: '/tmp/methods.pdf',
         fileHash: 'hash-2',
         fileSizeBytes: 1,
+        folderId: await FolderRepository(db).inboxId(),
         totalPages: const Value(87),
       ),
     );

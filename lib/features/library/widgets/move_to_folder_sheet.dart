@@ -16,7 +16,7 @@ class MoveToFolderSheet extends ConsumerWidget {
   /// into its own descendant.
   final int? excludeSubtreeOf;
 
-  /// Called with the chosen folder, or null for the library root.
+  /// Called with the chosen folder, or null for the Inbox.
   final void Function(int? folderId) onSelected;
 
   static Future<void> show(
@@ -47,8 +47,9 @@ class MoveToFolderSheet extends ConsumerWidget {
             title: Text('Move to', style: Theme.of(context).textTheme.titleMedium),
           ),
           ListTile(
-            leading: const Icon(Icons.home_outlined),
-            title: const Text('Library root'),
+            leading: const Icon(Icons.inbox_outlined),
+            title: const Text('Inbox'),
+            subtitle: const Text('For documents you have not filed'),
             onTap: () {
               Navigator.of(context).pop();
               onSelected(null);

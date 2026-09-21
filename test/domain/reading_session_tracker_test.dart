@@ -2,6 +2,7 @@ import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:verengai/data/db/app_database.dart';
+import 'package:verengai/data/repositories/folder_repository.dart';
 import 'package:verengai/data/repositories/session_repository.dart';
 import 'package:verengai/domain/services/reading_session_tracker.dart';
 
@@ -21,6 +22,7 @@ void main() {
     db = AppDatabase.forTesting(NativeDatabase.memory());
     repository = SessionRepository(db);
     now = DateTime(2026, 9, 20, 10);
+    final inbox = await FolderRepository(db).inboxId();
     documentId = await db.documentDao.insertDocument(
       DocumentsCompanion.insert(
         title: 'Strategy and Innovation',
@@ -28,6 +30,7 @@ void main() {
         filePath: '/tmp/strategy.pdf',
         fileHash: 'hash',
         fileSizeBytes: 1,
+        folderId: inbox,
         totalPages: const Value(73),
       ),
     );

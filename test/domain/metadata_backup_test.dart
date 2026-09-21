@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:verengai/data/db/app_database.dart';
 import 'package:verengai/data/repositories/annotation_repository.dart';
 import 'package:verengai/data/repositories/document_repository.dart';
+import 'package:verengai/data/repositories/folder_repository.dart';
 import 'package:verengai/domain/models/highlight_rects.dart';
 import 'package:verengai/domain/services/metadata_backup.dart';
 
@@ -23,6 +24,7 @@ void main() {
 
   Future<int> seed(AppDatabase db, {String hash = 'hash-1'}) async {
     final documents = DocumentRepository(db);
+    final inbox = await FolderRepository(db).inboxId();
     final id = await documents.create(
       DocumentsCompanion.insert(
         title: 'Strategy and Innovation',
@@ -30,6 +32,7 @@ void main() {
         filePath: '/tmp/$hash.pdf',
         fileHash: hash,
         fileSizeBytes: 1,
+        folderId: inbox,
         totalPages: const Value(73),
       ),
     );

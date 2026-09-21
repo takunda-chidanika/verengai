@@ -81,7 +81,7 @@ class DocumentDetailsScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 8),
           _Row('Status', document.status.label),
-          _Row('Folder', folder?.name ?? 'Library root'),
+          _Row('Folder', folder?.name ?? 'Inbox'),
           _Row('Added', DateFormatting.longDate(document.createdAt)),
           _Row(
             'Last opened',

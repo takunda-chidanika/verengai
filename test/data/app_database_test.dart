@@ -4,14 +4,19 @@ import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:verengai/data/db/app_database.dart';
+import 'package:verengai/data/repositories/folder_repository.dart';
 import 'package:verengai/domain/models/enums.dart';
 import 'package:verengai/domain/models/highlight_rects.dart';
 import 'package:verengai/domain/models/library_query.dart';
 
 void main() {
   late AppDatabase db;
+  late int inbox;
 
-  setUp(() => db = AppDatabase.forTesting(NativeDatabase.memory()));
+  setUp(() async {
+    db = AppDatabase.forTesting(NativeDatabase.memory());
+    inbox = (await db.folderDao.findSystemFolder())!.id;
+  });
   tearDown(() => db.close());
 
   Future<int> insertDocument({
@@ -30,7 +35,7 @@ void main() {
         filePath: '/tmp/$hash.pdf',
         fileHash: hash,
         fileSizeBytes: 1024,
-        folderId: Value(folderId),
+        folderId: folderId ?? inbox,
         status: Value(status),
         totalPages: Value(totalPages),
         currentPage: Value(currentPage),
@@ -96,15 +101,30 @@ void main() {
     expect(await db.select(db.readingSessions).get(), isEmpty);
   });
 
-  test('deleting a folder keeps its documents and moves them to the root', () async {
-    final folderId = await db.folderDao.insertFolder(FoldersCompanion.insert(name: 'MTech'));
+  test('deleting a folder keeps its documents and moves them to the Inbox', () async {
+    final repository = FolderRepository(db);
+    final folderId = await repository.create('MTech');
     final documentId = await insertDocument(folderId: folderId);
 
-    await db.folderDao.deleteFolder(folderId);
+    expect(await repository.delete(folderId), isTrue);
 
     final stored = await db.documentDao.findById(documentId);
     expect(stored, isNotNull, reason: 'deleting a shelf must not burn the books on it');
-    expect(stored!.folderId, isNull);
+    expect(stored!.folderId, inbox, reason: 'every document lives in a directory');
+  });
+
+  test('a folder holding documents cannot be deleted out from under them', () async {
+    // The foreign key is the last line of defence: emptying the folder is the repository's job,
+    // and going around it must fail loudly rather than orphan real files.
+    final folderId = await db.folderDao.insertFolder(FoldersCompanion.insert(name: 'MTech'));
+    await insertDocument(folderId: folderId);
+
+    expect(() => db.folderDao.deleteFolder(folderId), throwsA(isA<SqliteException>()));
+  });
+
+  test('the Inbox cannot be deleted', () async {
+    expect(await FolderRepository(db).delete(inbox), isFalse);
+    expect(await db.folderDao.findSystemFolder(), isNotNull);
   });
 
   test('nested folders cascade when their parent goes', () async {
@@ -115,7 +135,19 @@ void main() {
 
     await db.folderDao.deleteFolder(parent);
 
-    expect(await db.folderDao.allFolders(), isEmpty);
+    // The Inbox survives everything - it is where unfiled documents live.
+    final remaining = await db.folderDao.allFolders();
+    expect(remaining.map((f) => f.name), [AppDatabase.inboxFolderName]);
+  });
+
+  test('two sibling folders cannot share a name', () async {
+    // A real directory could not, so a row must not either - including at the top level, where a
+    // plain unique index would let both through because SQLite treats nulls as distinct.
+    await db.folderDao.insertFolder(FoldersCompanion.insert(name: 'Papers'));
+    expect(
+      () => db.folderDao.insertFolder(FoldersCompanion.insert(name: 'papers')),
+      throwsA(isA<SqliteException>()),
+    );
   });
 
   test('highlight rectangles survive the round trip through SQL', () async {

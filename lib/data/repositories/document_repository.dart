@@ -46,7 +46,7 @@ class DocumentRepository {
         DocumentsCompanion(title: Value(title), updatedAt: Value(DateTime.now())),
       );
 
-  Future<void> moveToFolder(int id, int? folderId) => _db.documentDao.updateFields(
+  Future<void> moveToFolder(int id, int folderId) => _db.documentDao.updateFields(
         id,
         DocumentsCompanion(folderId: Value(folderId), updatedAt: Value(DateTime.now())),
       );

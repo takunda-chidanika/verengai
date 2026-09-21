@@ -24,6 +24,10 @@ class FolderDao extends DatabaseAccessor<AppDatabase> with _$FolderDaoMixin {
         ..orderBy([(f) => OrderingTerm(expression: f.name)]))
       .watch();
 
+  /// The Inbox row.
+  Future<Folder?> findSystemFolder() =>
+      (select(folders)..where((f) => f.isSystem.equals(true))..limit(1)).getSingleOrNull();
+
   Future<Folder?> findById(int id) =>
       (select(folders)..where((f) => f.id.equals(id))).getSingleOrNull();
 

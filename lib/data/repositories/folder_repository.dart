@@ -9,6 +9,21 @@ class FolderRepository {
 
   Stream<List<Folder>> watchAll() => _db.folderDao.watchAll();
 
+  /// The folder unfiled documents belong to, created if it has somehow gone.
+  ///
+  /// Every document needs a folder now, so this can never fail to return one - a missing Inbox
+  /// would make importing impossible rather than merely untidy.
+  Future<int> inboxId() async {
+    final existing = await _db.folderDao.findSystemFolder();
+    if (existing != null) return existing.id;
+    return _db.folderDao.insertFolder(
+      FoldersCompanion.insert(
+        name: AppDatabase.inboxFolderName,
+        isSystem: const Value(true),
+      ),
+    );
+  }
+
   Stream<List<Folder>> watchChildren(int? parentId) => _db.folderDao.watchChildren(parentId);
 
   Stream<Folder?> watchById(int id) => _db.folderDao.watchById(id);
@@ -23,7 +38,43 @@ class FolderRepository {
 
   Future<void> rename(int id, String name) => _db.folderDao.rename(id, name);
 
-  Future<void> delete(int id) => _db.folderDao.deleteFolder(id);
+  /// Deletes a folder, moving anything inside it to the Inbox first.
+  ///
+  /// The foreign key is `restrict`, so this cannot silently take documents with it - and that is
+  /// deliberate, because a folder row now stands for a real directory holding the user's actual
+  /// files. Emptying it first keeps the long-standing promise that deleting a shelf does not burn
+  /// the books on it.
+  ///
+  /// Subfolders are emptied too, depth first, since they cascade when the parent row goes.
+  Future<bool> delete(int id) async {
+    final folder = await _db.folderDao.findById(id);
+    if (folder == null) return false;
+    if (folder.isSystem) return false;
+
+    final inbox = await inboxId();
+    final all = await _db.folderDao.allFolders();
+
+    // The folder and everything beneath it, since the whole subtree is about to go.
+    final doomed = <int>{id};
+    var grew = true;
+    while (grew) {
+      grew = false;
+      for (final candidate in all) {
+        final parent = candidate.parentId;
+        if (parent != null && doomed.contains(parent) && doomed.add(candidate.id)) {
+          grew = true;
+        }
+      }
+    }
+
+    await _db.transaction(() async {
+      for (final folderId in doomed) {
+        await _db.documentDao.moveFolderContents(folderId, inbox);
+      }
+      await _db.folderDao.deleteFolder(id);
+    });
+    return true;
+  }
 
   /// Moves [id] under [newParentId], refusing moves that would detach the tree.
   ///

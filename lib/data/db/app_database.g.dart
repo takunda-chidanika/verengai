@@ -34,6 +34,32 @@ class $FoldersTable extends Folders with TableInfo<$FoldersTable, Folder> {
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _directoryPathMeta = const VerificationMeta(
+    'directoryPath',
+  );
+  @override
+  late final GeneratedColumn<String> directoryPath = GeneratedColumn<String>(
+    'directory_path',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _isSystemMeta = const VerificationMeta(
+    'isSystem',
+  );
+  @override
+  late final GeneratedColumn<bool> isSystem = GeneratedColumn<bool>(
+    'is_system',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_system" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   static const VerificationMeta _parentIdMeta = const VerificationMeta(
     'parentId',
   );
@@ -61,7 +87,14 @@ class $FoldersTable extends Folders with TableInfo<$FoldersTable, Folder> {
     defaultValue: currentDateAndTime,
   );
   @override
-  List<GeneratedColumn> get $columns => [id, name, parentId, createdAt];
+  List<GeneratedColumn> get $columns => [
+    id,
+    name,
+    directoryPath,
+    isSystem,
+    parentId,
+    createdAt,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -84,6 +117,21 @@ class $FoldersTable extends Folders with TableInfo<$FoldersTable, Folder> {
       );
     } else if (isInserting) {
       context.missing(_nameMeta);
+    }
+    if (data.containsKey('directory_path')) {
+      context.handle(
+        _directoryPathMeta,
+        directoryPath.isAcceptableOrUnknown(
+          data['directory_path']!,
+          _directoryPathMeta,
+        ),
+      );
+    }
+    if (data.containsKey('is_system')) {
+      context.handle(
+        _isSystemMeta,
+        isSystem.isAcceptableOrUnknown(data['is_system']!, _isSystemMeta),
+      );
     }
     if (data.containsKey('parent_id')) {
       context.handle(
@@ -114,6 +162,14 @@ class $FoldersTable extends Folders with TableInfo<$FoldersTable, Folder> {
         DriftSqlType.string,
         data['${effectivePrefix}name'],
       )!,
+      directoryPath: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}directory_path'],
+      ),
+      isSystem: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_system'],
+      )!,
       parentId: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}parent_id'],
@@ -134,11 +190,21 @@ class $FoldersTable extends Folders with TableInfo<$FoldersTable, Folder> {
 class Folder extends DataClass implements Insertable<Folder> {
   final int id;
   final String name;
+
+  /// The real directory this folder is. Null only in the moment between the row being created and
+  /// the directory being made.
+  final String? directoryPath;
+
+  /// True for `Inbox`, which cannot be renamed, moved or deleted because unfiled documents have
+  /// nowhere else to be.
+  final bool isSystem;
   final int? parentId;
   final DateTime createdAt;
   const Folder({
     required this.id,
     required this.name,
+    this.directoryPath,
+    required this.isSystem,
     this.parentId,
     required this.createdAt,
   });
@@ -147,6 +213,10 @@ class Folder extends DataClass implements Insertable<Folder> {
     final map = <String, Expression>{};
     map['id'] = Variable<int>(id);
     map['name'] = Variable<String>(name);
+    if (!nullToAbsent || directoryPath != null) {
+      map['directory_path'] = Variable<String>(directoryPath);
+    }
+    map['is_system'] = Variable<bool>(isSystem);
     if (!nullToAbsent || parentId != null) {
       map['parent_id'] = Variable<int>(parentId);
     }
@@ -158,6 +228,10 @@ class Folder extends DataClass implements Insertable<Folder> {
     return FoldersCompanion(
       id: Value(id),
       name: Value(name),
+      directoryPath: directoryPath == null && nullToAbsent
+          ? const Value.absent()
+          : Value(directoryPath),
+      isSystem: Value(isSystem),
       parentId: parentId == null && nullToAbsent
           ? const Value.absent()
           : Value(parentId),
@@ -173,6 +247,8 @@ class Folder extends DataClass implements Insertable<Folder> {
     return Folder(
       id: serializer.fromJson<int>(json['id']),
       name: serializer.fromJson<String>(json['name']),
+      directoryPath: serializer.fromJson<String?>(json['directoryPath']),
+      isSystem: serializer.fromJson<bool>(json['isSystem']),
       parentId: serializer.fromJson<int?>(json['parentId']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
     );
@@ -183,6 +259,8 @@ class Folder extends DataClass implements Insertable<Folder> {
     return <String, dynamic>{
       'id': serializer.toJson<int>(id),
       'name': serializer.toJson<String>(name),
+      'directoryPath': serializer.toJson<String?>(directoryPath),
+      'isSystem': serializer.toJson<bool>(isSystem),
       'parentId': serializer.toJson<int?>(parentId),
       'createdAt': serializer.toJson<DateTime>(createdAt),
     };
@@ -191,11 +269,17 @@ class Folder extends DataClass implements Insertable<Folder> {
   Folder copyWith({
     int? id,
     String? name,
+    Value<String?> directoryPath = const Value.absent(),
+    bool? isSystem,
     Value<int?> parentId = const Value.absent(),
     DateTime? createdAt,
   }) => Folder(
     id: id ?? this.id,
     name: name ?? this.name,
+    directoryPath: directoryPath.present
+        ? directoryPath.value
+        : this.directoryPath,
+    isSystem: isSystem ?? this.isSystem,
     parentId: parentId.present ? parentId.value : this.parentId,
     createdAt: createdAt ?? this.createdAt,
   );
@@ -203,6 +287,10 @@ class Folder extends DataClass implements Insertable<Folder> {
     return Folder(
       id: data.id.present ? data.id.value : this.id,
       name: data.name.present ? data.name.value : this.name,
+      directoryPath: data.directoryPath.present
+          ? data.directoryPath.value
+          : this.directoryPath,
+      isSystem: data.isSystem.present ? data.isSystem.value : this.isSystem,
       parentId: data.parentId.present ? data.parentId.value : this.parentId,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
     );
@@ -213,6 +301,8 @@ class Folder extends DataClass implements Insertable<Folder> {
     return (StringBuffer('Folder(')
           ..write('id: $id, ')
           ..write('name: $name, ')
+          ..write('directoryPath: $directoryPath, ')
+          ..write('isSystem: $isSystem, ')
           ..write('parentId: $parentId, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
@@ -220,13 +310,16 @@ class Folder extends DataClass implements Insertable<Folder> {
   }
 
   @override
-  int get hashCode => Object.hash(id, name, parentId, createdAt);
+  int get hashCode =>
+      Object.hash(id, name, directoryPath, isSystem, parentId, createdAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is Folder &&
           other.id == this.id &&
           other.name == this.name &&
+          other.directoryPath == this.directoryPath &&
+          other.isSystem == this.isSystem &&
           other.parentId == this.parentId &&
           other.createdAt == this.createdAt);
 }
@@ -234,29 +327,39 @@ class Folder extends DataClass implements Insertable<Folder> {
 class FoldersCompanion extends UpdateCompanion<Folder> {
   final Value<int> id;
   final Value<String> name;
+  final Value<String?> directoryPath;
+  final Value<bool> isSystem;
   final Value<int?> parentId;
   final Value<DateTime> createdAt;
   const FoldersCompanion({
     this.id = const Value.absent(),
     this.name = const Value.absent(),
+    this.directoryPath = const Value.absent(),
+    this.isSystem = const Value.absent(),
     this.parentId = const Value.absent(),
     this.createdAt = const Value.absent(),
   });
   FoldersCompanion.insert({
     this.id = const Value.absent(),
     required String name,
+    this.directoryPath = const Value.absent(),
+    this.isSystem = const Value.absent(),
     this.parentId = const Value.absent(),
     this.createdAt = const Value.absent(),
   }) : name = Value(name);
   static Insertable<Folder> custom({
     Expression<int>? id,
     Expression<String>? name,
+    Expression<String>? directoryPath,
+    Expression<bool>? isSystem,
     Expression<int>? parentId,
     Expression<DateTime>? createdAt,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (name != null) 'name': name,
+      if (directoryPath != null) 'directory_path': directoryPath,
+      if (isSystem != null) 'is_system': isSystem,
       if (parentId != null) 'parent_id': parentId,
       if (createdAt != null) 'created_at': createdAt,
     });
@@ -265,12 +368,16 @@ class FoldersCompanion extends UpdateCompanion<Folder> {
   FoldersCompanion copyWith({
     Value<int>? id,
     Value<String>? name,
+    Value<String?>? directoryPath,
+    Value<bool>? isSystem,
     Value<int?>? parentId,
     Value<DateTime>? createdAt,
   }) {
     return FoldersCompanion(
       id: id ?? this.id,
       name: name ?? this.name,
+      directoryPath: directoryPath ?? this.directoryPath,
+      isSystem: isSystem ?? this.isSystem,
       parentId: parentId ?? this.parentId,
       createdAt: createdAt ?? this.createdAt,
     );
@@ -284,6 +391,12 @@ class FoldersCompanion extends UpdateCompanion<Folder> {
     }
     if (name.present) {
       map['name'] = Variable<String>(name.value);
+    }
+    if (directoryPath.present) {
+      map['directory_path'] = Variable<String>(directoryPath.value);
+    }
+    if (isSystem.present) {
+      map['is_system'] = Variable<bool>(isSystem.value);
     }
     if (parentId.present) {
       map['parent_id'] = Variable<int>(parentId.value);
@@ -299,6 +412,8 @@ class FoldersCompanion extends UpdateCompanion<Folder> {
     return (StringBuffer('FoldersCompanion(')
           ..write('id: $id, ')
           ..write('name: $name, ')
+          ..write('directoryPath: $directoryPath, ')
+          ..write('isSystem: $isSystem, ')
           ..write('parentId: $parentId, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
@@ -390,11 +505,11 @@ class $DocumentsTable extends Documents
   late final GeneratedColumn<int> folderId = GeneratedColumn<int>(
     'folder_id',
     aliasedName,
-    true,
+    false,
     type: DriftSqlType.int,
-    requiredDuringInsert: false,
+    requiredDuringInsert: true,
     defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES folders (id) ON DELETE SET NULL',
+      'REFERENCES folders (id) ON DELETE RESTRICT',
     ),
   );
   @override
@@ -480,6 +595,17 @@ class $DocumentsTable extends Documents
     type: DriftSqlType.dateTime,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _missingSinceMeta = const VerificationMeta(
+    'missingSince',
+  );
+  @override
+  late final GeneratedColumn<DateTime> missingSince = GeneratedColumn<DateTime>(
+    'missing_since',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -520,6 +646,7 @@ class $DocumentsTable extends Documents
     maxPageReached,
     lastOpenedAt,
     completedAt,
+    missingSince,
     createdAt,
     updatedAt,
   ];
@@ -586,6 +713,8 @@ class $DocumentsTable extends Documents
         _folderIdMeta,
         folderId.isAcceptableOrUnknown(data['folder_id']!, _folderIdMeta),
       );
+    } else if (isInserting) {
+      context.missing(_folderIdMeta);
     }
     if (data.containsKey('is_favourite')) {
       context.handle(
@@ -638,6 +767,15 @@ class $DocumentsTable extends Documents
         ),
       );
     }
+    if (data.containsKey('missing_since')) {
+      context.handle(
+        _missingSinceMeta,
+        missingSince.isAcceptableOrUnknown(
+          data['missing_since']!,
+          _missingSinceMeta,
+        ),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -686,7 +824,7 @@ class $DocumentsTable extends Documents
       folderId: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}folder_id'],
-      ),
+      )!,
       status: $DocumentsTable.$converterstatus.fromSql(
         attachedDatabase.typeMapping.read(
           DriftSqlType.string,
@@ -717,6 +855,10 @@ class $DocumentsTable extends Documents
         DriftSqlType.dateTime,
         data['${effectivePrefix}completed_at'],
       ),
+      missingSince: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}missing_since'],
+      ),
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -746,14 +888,20 @@ class Document extends DataClass implements Insertable<Document> {
   /// The name the file arrived with, kept for sharing and for the details screen.
   final String fileName;
 
-  /// Absolute path inside app-private storage. Imports are always copied there.
+  /// Absolute path inside the Verengai folder on shared storage.
+  ///
+  /// A real filesystem path, not a content URI: the library lives somewhere the user can open in a
+  /// file manager, so the app works with it the same way anything else would.
   final String filePath;
   final String fileHash;
   final int fileSizeBytes;
 
-  /// Null means the document sits at the top of the library rather than in a folder. Deleting a
-  /// folder sets this to null rather than deleting the books inside it.
-  final int? folderId;
+  /// Every document lives in a directory, because every document is a file in one. Unfiled
+  /// documents live in the system `Inbox` folder rather than in no folder at all.
+  ///
+  /// `restrict` rather than `cascade`: deleting a folder row must not be able to delete the user's
+  /// files as a side effect. The folder delete flow empties the folder first.
+  final int folderId;
   final DocumentStatus status;
   final bool isFavourite;
   final int totalPages;
@@ -764,6 +912,13 @@ class Document extends DataClass implements Insertable<Document> {
   final int maxPageReached;
   final DateTime? lastOpenedAt;
   final DateTime? completedAt;
+
+  /// Set when a scan cannot find the file any more.
+  ///
+  /// The row is kept rather than deleted: the notes, highlights, progress and reading history are
+  /// worth more than the row costs, and the hash means the file can be re-attached if it comes
+  /// back - restored from a backup, or simply moved back.
+  final DateTime? missingSince;
   final DateTime createdAt;
   final DateTime updatedAt;
   const Document({
@@ -773,7 +928,7 @@ class Document extends DataClass implements Insertable<Document> {
     required this.filePath,
     required this.fileHash,
     required this.fileSizeBytes,
-    this.folderId,
+    required this.folderId,
     required this.status,
     required this.isFavourite,
     required this.totalPages,
@@ -781,6 +936,7 @@ class Document extends DataClass implements Insertable<Document> {
     required this.maxPageReached,
     this.lastOpenedAt,
     this.completedAt,
+    this.missingSince,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -793,9 +949,7 @@ class Document extends DataClass implements Insertable<Document> {
     map['file_path'] = Variable<String>(filePath);
     map['file_hash'] = Variable<String>(fileHash);
     map['file_size_bytes'] = Variable<int>(fileSizeBytes);
-    if (!nullToAbsent || folderId != null) {
-      map['folder_id'] = Variable<int>(folderId);
-    }
+    map['folder_id'] = Variable<int>(folderId);
     {
       map['status'] = Variable<String>(
         $DocumentsTable.$converterstatus.toSql(status),
@@ -811,6 +965,9 @@ class Document extends DataClass implements Insertable<Document> {
     if (!nullToAbsent || completedAt != null) {
       map['completed_at'] = Variable<DateTime>(completedAt);
     }
+    if (!nullToAbsent || missingSince != null) {
+      map['missing_since'] = Variable<DateTime>(missingSince);
+    }
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
     return map;
@@ -824,9 +981,7 @@ class Document extends DataClass implements Insertable<Document> {
       filePath: Value(filePath),
       fileHash: Value(fileHash),
       fileSizeBytes: Value(fileSizeBytes),
-      folderId: folderId == null && nullToAbsent
-          ? const Value.absent()
-          : Value(folderId),
+      folderId: Value(folderId),
       status: Value(status),
       isFavourite: Value(isFavourite),
       totalPages: Value(totalPages),
@@ -838,6 +993,9 @@ class Document extends DataClass implements Insertable<Document> {
       completedAt: completedAt == null && nullToAbsent
           ? const Value.absent()
           : Value(completedAt),
+      missingSince: missingSince == null && nullToAbsent
+          ? const Value.absent()
+          : Value(missingSince),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
     );
@@ -855,7 +1013,7 @@ class Document extends DataClass implements Insertable<Document> {
       filePath: serializer.fromJson<String>(json['filePath']),
       fileHash: serializer.fromJson<String>(json['fileHash']),
       fileSizeBytes: serializer.fromJson<int>(json['fileSizeBytes']),
-      folderId: serializer.fromJson<int?>(json['folderId']),
+      folderId: serializer.fromJson<int>(json['folderId']),
       status: $DocumentsTable.$converterstatus.fromJson(
         serializer.fromJson<String>(json['status']),
       ),
@@ -865,6 +1023,7 @@ class Document extends DataClass implements Insertable<Document> {
       maxPageReached: serializer.fromJson<int>(json['maxPageReached']),
       lastOpenedAt: serializer.fromJson<DateTime?>(json['lastOpenedAt']),
       completedAt: serializer.fromJson<DateTime?>(json['completedAt']),
+      missingSince: serializer.fromJson<DateTime?>(json['missingSince']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
@@ -879,7 +1038,7 @@ class Document extends DataClass implements Insertable<Document> {
       'filePath': serializer.toJson<String>(filePath),
       'fileHash': serializer.toJson<String>(fileHash),
       'fileSizeBytes': serializer.toJson<int>(fileSizeBytes),
-      'folderId': serializer.toJson<int?>(folderId),
+      'folderId': serializer.toJson<int>(folderId),
       'status': serializer.toJson<String>(
         $DocumentsTable.$converterstatus.toJson(status),
       ),
@@ -889,6 +1048,7 @@ class Document extends DataClass implements Insertable<Document> {
       'maxPageReached': serializer.toJson<int>(maxPageReached),
       'lastOpenedAt': serializer.toJson<DateTime?>(lastOpenedAt),
       'completedAt': serializer.toJson<DateTime?>(completedAt),
+      'missingSince': serializer.toJson<DateTime?>(missingSince),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
@@ -901,7 +1061,7 @@ class Document extends DataClass implements Insertable<Document> {
     String? filePath,
     String? fileHash,
     int? fileSizeBytes,
-    Value<int?> folderId = const Value.absent(),
+    int? folderId,
     DocumentStatus? status,
     bool? isFavourite,
     int? totalPages,
@@ -909,6 +1069,7 @@ class Document extends DataClass implements Insertable<Document> {
     int? maxPageReached,
     Value<DateTime?> lastOpenedAt = const Value.absent(),
     Value<DateTime?> completedAt = const Value.absent(),
+    Value<DateTime?> missingSince = const Value.absent(),
     DateTime? createdAt,
     DateTime? updatedAt,
   }) => Document(
@@ -918,7 +1079,7 @@ class Document extends DataClass implements Insertable<Document> {
     filePath: filePath ?? this.filePath,
     fileHash: fileHash ?? this.fileHash,
     fileSizeBytes: fileSizeBytes ?? this.fileSizeBytes,
-    folderId: folderId.present ? folderId.value : this.folderId,
+    folderId: folderId ?? this.folderId,
     status: status ?? this.status,
     isFavourite: isFavourite ?? this.isFavourite,
     totalPages: totalPages ?? this.totalPages,
@@ -926,6 +1087,7 @@ class Document extends DataClass implements Insertable<Document> {
     maxPageReached: maxPageReached ?? this.maxPageReached,
     lastOpenedAt: lastOpenedAt.present ? lastOpenedAt.value : this.lastOpenedAt,
     completedAt: completedAt.present ? completedAt.value : this.completedAt,
+    missingSince: missingSince.present ? missingSince.value : this.missingSince,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
   );
@@ -959,6 +1121,9 @@ class Document extends DataClass implements Insertable<Document> {
       completedAt: data.completedAt.present
           ? data.completedAt.value
           : this.completedAt,
+      missingSince: data.missingSince.present
+          ? data.missingSince.value
+          : this.missingSince,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
@@ -981,6 +1146,7 @@ class Document extends DataClass implements Insertable<Document> {
           ..write('maxPageReached: $maxPageReached, ')
           ..write('lastOpenedAt: $lastOpenedAt, ')
           ..write('completedAt: $completedAt, ')
+          ..write('missingSince: $missingSince, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
@@ -1003,6 +1169,7 @@ class Document extends DataClass implements Insertable<Document> {
     maxPageReached,
     lastOpenedAt,
     completedAt,
+    missingSince,
     createdAt,
     updatedAt,
   );
@@ -1024,6 +1191,7 @@ class Document extends DataClass implements Insertable<Document> {
           other.maxPageReached == this.maxPageReached &&
           other.lastOpenedAt == this.lastOpenedAt &&
           other.completedAt == this.completedAt &&
+          other.missingSince == this.missingSince &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt);
 }
@@ -1035,7 +1203,7 @@ class DocumentsCompanion extends UpdateCompanion<Document> {
   final Value<String> filePath;
   final Value<String> fileHash;
   final Value<int> fileSizeBytes;
-  final Value<int?> folderId;
+  final Value<int> folderId;
   final Value<DocumentStatus> status;
   final Value<bool> isFavourite;
   final Value<int> totalPages;
@@ -1043,6 +1211,7 @@ class DocumentsCompanion extends UpdateCompanion<Document> {
   final Value<int> maxPageReached;
   final Value<DateTime?> lastOpenedAt;
   final Value<DateTime?> completedAt;
+  final Value<DateTime?> missingSince;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
   const DocumentsCompanion({
@@ -1060,6 +1229,7 @@ class DocumentsCompanion extends UpdateCompanion<Document> {
     this.maxPageReached = const Value.absent(),
     this.lastOpenedAt = const Value.absent(),
     this.completedAt = const Value.absent(),
+    this.missingSince = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
   });
@@ -1070,7 +1240,7 @@ class DocumentsCompanion extends UpdateCompanion<Document> {
     required String filePath,
     required String fileHash,
     required int fileSizeBytes,
-    this.folderId = const Value.absent(),
+    required int folderId,
     this.status = const Value.absent(),
     this.isFavourite = const Value.absent(),
     this.totalPages = const Value.absent(),
@@ -1078,13 +1248,15 @@ class DocumentsCompanion extends UpdateCompanion<Document> {
     this.maxPageReached = const Value.absent(),
     this.lastOpenedAt = const Value.absent(),
     this.completedAt = const Value.absent(),
+    this.missingSince = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
   }) : title = Value(title),
        fileName = Value(fileName),
        filePath = Value(filePath),
        fileHash = Value(fileHash),
-       fileSizeBytes = Value(fileSizeBytes);
+       fileSizeBytes = Value(fileSizeBytes),
+       folderId = Value(folderId);
   static Insertable<Document> custom({
     Expression<int>? id,
     Expression<String>? title,
@@ -1100,6 +1272,7 @@ class DocumentsCompanion extends UpdateCompanion<Document> {
     Expression<int>? maxPageReached,
     Expression<DateTime>? lastOpenedAt,
     Expression<DateTime>? completedAt,
+    Expression<DateTime>? missingSince,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
   }) {
@@ -1118,6 +1291,7 @@ class DocumentsCompanion extends UpdateCompanion<Document> {
       if (maxPageReached != null) 'max_page_reached': maxPageReached,
       if (lastOpenedAt != null) 'last_opened_at': lastOpenedAt,
       if (completedAt != null) 'completed_at': completedAt,
+      if (missingSince != null) 'missing_since': missingSince,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
     });
@@ -1130,7 +1304,7 @@ class DocumentsCompanion extends UpdateCompanion<Document> {
     Value<String>? filePath,
     Value<String>? fileHash,
     Value<int>? fileSizeBytes,
-    Value<int?>? folderId,
+    Value<int>? folderId,
     Value<DocumentStatus>? status,
     Value<bool>? isFavourite,
     Value<int>? totalPages,
@@ -1138,6 +1312,7 @@ class DocumentsCompanion extends UpdateCompanion<Document> {
     Value<int>? maxPageReached,
     Value<DateTime?>? lastOpenedAt,
     Value<DateTime?>? completedAt,
+    Value<DateTime?>? missingSince,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
   }) {
@@ -1156,6 +1331,7 @@ class DocumentsCompanion extends UpdateCompanion<Document> {
       maxPageReached: maxPageReached ?? this.maxPageReached,
       lastOpenedAt: lastOpenedAt ?? this.lastOpenedAt,
       completedAt: completedAt ?? this.completedAt,
+      missingSince: missingSince ?? this.missingSince,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );
@@ -1208,6 +1384,9 @@ class DocumentsCompanion extends UpdateCompanion<Document> {
     if (completedAt.present) {
       map['completed_at'] = Variable<DateTime>(completedAt.value);
     }
+    if (missingSince.present) {
+      map['missing_since'] = Variable<DateTime>(missingSince.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -1234,6 +1413,7 @@ class DocumentsCompanion extends UpdateCompanion<Document> {
           ..write('maxPageReached: $maxPageReached, ')
           ..write('lastOpenedAt: $lastOpenedAt, ')
           ..write('completedAt: $completedAt, ')
+          ..write('missingSince: $missingSince, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
@@ -4074,6 +4254,14 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
   late final $FoldersTable folders = $FoldersTable(this);
+  late final Index idxFoldersSiblingName = Index(
+    'idx_folders_sibling_name',
+    'CREATE UNIQUE INDEX idx_folders_sibling_name ON folders (IFNULL(parent_id, 0), name COLLATE NOCASE)',
+  );
+  late final Index idxFoldersParent = Index(
+    'idx_folders_parent',
+    'CREATE INDEX idx_folders_parent ON folders (parent_id)',
+  );
   late final $DocumentsTable documents = $DocumentsTable(this);
   late final $DocumentSettingsTable documentSettings = $DocumentSettingsTable(
     this,
@@ -4100,10 +4288,6 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final Index idxDocumentsFavourite = Index(
     'idx_documents_favourite',
     'CREATE INDEX idx_documents_favourite ON documents (is_favourite)',
-  );
-  late final Index idxFoldersParent = Index(
-    'idx_folders_parent',
-    'CREATE INDEX idx_folders_parent ON folders (parent_id)',
   );
   late final Index idxBookmarksDocPage = Index(
     'idx_bookmarks_doc_page',
@@ -4136,6 +4320,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   @override
   List<DatabaseSchemaEntity> get allSchemaEntities => [
     folders,
+    idxFoldersSiblingName,
+    idxFoldersParent,
     documents,
     documentSettings,
     bookmarks,
@@ -4147,7 +4333,6 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     idxDocumentsStatus,
     idxDocumentsLastOpened,
     idxDocumentsFavourite,
-    idxFoldersParent,
     idxBookmarksDocPage,
     idxNotesDocPage,
     idxHighlightsDocPage,
@@ -4162,13 +4347,6 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('folders', kind: UpdateKind.delete)],
-    ),
-    WritePropagation(
-      on: TableUpdateQuery.onTableName(
-        'folders',
-        limitUpdateKind: UpdateKind.delete,
-      ),
-      result: [TableUpdate('documents', kind: UpdateKind.update)],
     ),
     WritePropagation(
       on: TableUpdateQuery.onTableName(
@@ -4211,12 +4389,16 @@ abstract class _$AppDatabase extends GeneratedDatabase {
 typedef $$FoldersTableCreateCompanionBuilder = FoldersCompanion Function({
   Value<int> id,
   required String name,
+  Value<String?> directoryPath,
+  Value<bool> isSystem,
   Value<int?> parentId,
   Value<DateTime> createdAt,
 });
 typedef $$FoldersTableUpdateCompanionBuilder = FoldersCompanion Function({
   Value<int> id,
   Value<String> name,
+  Value<String?> directoryPath,
+  Value<bool> isSystem,
   Value<int?> parentId,
   Value<DateTime> createdAt,
 });
@@ -4277,6 +4459,16 @@ class $$FoldersTableFilterComposer
 
   ColumnFilters<String> get name => $composableBuilder(
     column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get directoryPath => $composableBuilder(
+    column: $table.directoryPath,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isSystem => $composableBuilder(
+    column: $table.isSystem,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -4353,6 +4545,16 @@ class $$FoldersTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get directoryPath => $composableBuilder(
+    column: $table.directoryPath,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isSystem => $composableBuilder(
+    column: $table.isSystem,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -4396,6 +4598,14 @@ class $$FoldersTableAnnotationComposer
 
   GeneratedColumn<String> get name =>
       $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get directoryPath => $composableBuilder(
+    column: $table.directoryPath,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get isSystem =>
+      $composableBuilder(column: $table.isSystem, builder: (column) => column);
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
@@ -4479,11 +4689,15 @@ class $$FoldersTableTableManager
               ({
                 Value<int> id = const Value.absent(),
                 Value<String> name = const Value.absent(),
+                Value<String?> directoryPath = const Value.absent(),
+                Value<bool> isSystem = const Value.absent(),
                 Value<int?> parentId = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
               }) => FoldersCompanion(
                 id: id,
                 name: name,
+                directoryPath: directoryPath,
+                isSystem: isSystem,
                 parentId: parentId,
                 createdAt: createdAt,
               ),
@@ -4491,11 +4705,15 @@ class $$FoldersTableTableManager
               ({
                 Value<int> id = const Value.absent(),
                 required String name,
+                Value<String?> directoryPath = const Value.absent(),
+                Value<bool> isSystem = const Value.absent(),
                 Value<int?> parentId = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
               }) => FoldersCompanion.insert(
                 id: id,
                 name: name,
+                directoryPath: directoryPath,
+                isSystem: isSystem,
                 parentId: parentId,
                 createdAt: createdAt,
               ),
@@ -4583,7 +4801,7 @@ typedef $$DocumentsTableCreateCompanionBuilder = DocumentsCompanion Function({
   required String filePath,
   required String fileHash,
   required int fileSizeBytes,
-  Value<int?> folderId,
+  required int folderId,
   Value<DocumentStatus> status,
   Value<bool> isFavourite,
   Value<int> totalPages,
@@ -4591,6 +4809,7 @@ typedef $$DocumentsTableCreateCompanionBuilder = DocumentsCompanion Function({
   Value<int> maxPageReached,
   Value<DateTime?> lastOpenedAt,
   Value<DateTime?> completedAt,
+  Value<DateTime?> missingSince,
   Value<DateTime> createdAt,
   Value<DateTime> updatedAt,
 });
@@ -4601,7 +4820,7 @@ typedef $$DocumentsTableUpdateCompanionBuilder = DocumentsCompanion Function({
   Value<String> filePath,
   Value<String> fileHash,
   Value<int> fileSizeBytes,
-  Value<int?> folderId,
+  Value<int> folderId,
   Value<DocumentStatus> status,
   Value<bool> isFavourite,
   Value<int> totalPages,
@@ -4609,6 +4828,7 @@ typedef $$DocumentsTableUpdateCompanionBuilder = DocumentsCompanion Function({
   Value<int> maxPageReached,
   Value<DateTime?> lastOpenedAt,
   Value<DateTime?> completedAt,
+  Value<DateTime?> missingSince,
   Value<DateTime> createdAt,
   Value<DateTime> updatedAt,
 });
@@ -4620,9 +4840,9 @@ final class $$DocumentsTableReferences
   static $FoldersTable _folderIdTable(_$AppDatabase db) =>
       db.folders.createAlias('documents__folder_id__folders__id');
 
-  $$FoldersTableProcessedTableManager? get folderId {
-    final $_column = $_itemColumn<int>('folder_id');
-    if ($_column == null) return null;
+  $$FoldersTableProcessedTableManager get folderId {
+    final $_column = $_itemColumn<int>('folder_id')!;
+
     final manager = $$FoldersTableTableManager(
       $_db,
       $_db.folders,
@@ -4802,6 +5022,11 @@ class $$DocumentsTableFilterComposer
 
   ColumnFilters<DateTime> get completedAt => $composableBuilder(
     column: $table.completedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get missingSince => $composableBuilder(
+    column: $table.missingSince,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -5038,6 +5263,11 @@ class $$DocumentsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<DateTime> get missingSince => $composableBuilder(
+    column: $table.missingSince,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -5131,6 +5361,11 @@ class $$DocumentsTableAnnotationComposer
 
   GeneratedColumn<DateTime> get completedAt => $composableBuilder(
     column: $table.completedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get missingSince => $composableBuilder(
+    column: $table.missingSince,
     builder: (column) => column,
   );
 
@@ -5330,7 +5565,7 @@ class $$DocumentsTableTableManager
                 Value<String> filePath = const Value.absent(),
                 Value<String> fileHash = const Value.absent(),
                 Value<int> fileSizeBytes = const Value.absent(),
-                Value<int?> folderId = const Value.absent(),
+                Value<int> folderId = const Value.absent(),
                 Value<DocumentStatus> status = const Value.absent(),
                 Value<bool> isFavourite = const Value.absent(),
                 Value<int> totalPages = const Value.absent(),
@@ -5338,6 +5573,7 @@ class $$DocumentsTableTableManager
                 Value<int> maxPageReached = const Value.absent(),
                 Value<DateTime?> lastOpenedAt = const Value.absent(),
                 Value<DateTime?> completedAt = const Value.absent(),
+                Value<DateTime?> missingSince = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
               }) => DocumentsCompanion(
@@ -5355,6 +5591,7 @@ class $$DocumentsTableTableManager
                 maxPageReached: maxPageReached,
                 lastOpenedAt: lastOpenedAt,
                 completedAt: completedAt,
+                missingSince: missingSince,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
               ),
@@ -5366,7 +5603,7 @@ class $$DocumentsTableTableManager
                 required String filePath,
                 required String fileHash,
                 required int fileSizeBytes,
-                Value<int?> folderId = const Value.absent(),
+                required int folderId,
                 Value<DocumentStatus> status = const Value.absent(),
                 Value<bool> isFavourite = const Value.absent(),
                 Value<int> totalPages = const Value.absent(),
@@ -5374,6 +5611,7 @@ class $$DocumentsTableTableManager
                 Value<int> maxPageReached = const Value.absent(),
                 Value<DateTime?> lastOpenedAt = const Value.absent(),
                 Value<DateTime?> completedAt = const Value.absent(),
+                Value<DateTime?> missingSince = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
               }) => DocumentsCompanion.insert(
@@ -5391,6 +5629,7 @@ class $$DocumentsTableTableManager
                 maxPageReached: maxPageReached,
                 lastOpenedAt: lastOpenedAt,
                 completedAt: completedAt,
+                missingSince: missingSince,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
               ),

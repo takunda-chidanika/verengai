@@ -1,0 +1,13 @@
+import 'folders.dart';
+
+-- Two sibling directories cannot share a name, so two sibling folder rows must not either.
+--
+-- A plain UNIQUE(name, parent_id) does not achieve this: SQLite treats NULLs as distinct in a
+-- unique index, so two top-level folders both called "Papers" - both with a null parent - would
+-- pass it. IFNULL collapses that.
+--
+-- COLLATE NOCASE because shared storage may be an SD card, which is exFAT, where "Papers" and
+-- "papers" are the same directory. Letting the database allow what the disk forbids would mean
+-- folder creation failing for a reason nobody could work out.
+CREATE UNIQUE INDEX idx_folders_sibling_name
+  ON folders (IFNULL(parent_id, 0), name COLLATE NOCASE);
