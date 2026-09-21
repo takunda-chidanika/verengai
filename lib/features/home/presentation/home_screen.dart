@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../import/providers/import_controller.dart';
 import '../../library/providers/library_providers.dart';
+import '../../library/widgets/document_actions_sheet.dart';
 import '../../library/widgets/document_list_tile.dart';
 import '../widgets/continue_reading_card.dart';
 
@@ -92,7 +93,7 @@ class HomeScreen extends ConsumerWidget {
                     DocumentListTile(
                       document: document,
                       onTap: () => context.push('/reader/${document.id}'),
-                      onLongPress: () => context.push('/document/${document.id}'),
+                      onLongPress: () => DocumentActionsSheet.show(context, document),
                     ),
                 ],
               ],

@@ -14,7 +14,7 @@ Codegen throughout is `dart run build_runner build -d`.
 | 1 | 16 | Foundation | Complete (APK gate deferred) |
 | 2 | 13 | PDF engine | Complete |
 | 3 | 10 | Reading persistence | Code complete, device matrix pending |
-| 4 | 21 | Library | In progress |
+| 4 | 21 | Library | Code complete, share matrix pending |
 | 5 | 14 | Reading tools | Not started |
 | 6 | 10 | Tracking | Not started |
 | 7 | 12 | Reliability and polish | Not started |
@@ -85,24 +85,24 @@ Codegen throughout is `dart run build_runner build -d`.
 
 - [x] **P4-01** `ImportPdfService.importFromPath`: hash, dedupe check, copy, validate by opening with pdfrx, insert Document + DocumentSettings in one transaction, clean up the cache copy. `[FR-001]` _(blocks P4-02..P4-05)_
 - [x] **P4-02** `ImportController` with progress and error states; `file_picker` entry restricted to PDFs, multi-select. `[FR-001]`
-- [ ] **P4-03** Kotlin `MainActivity`: VIEW and SEND intent filters, `onCreate`/`onNewIntent` copying the URI into `cacheDir/incoming/`, display-name resolution, `getInitialShare` MethodChannel plus an EventChannel. `[FR-001]`
-- [ ] **P4-04** Dart `ShareIntentChannel`; the router-ready hook calls `getInitialShare()`; the stream feeds `ImportController.handleIncoming`. `[FR-001]`
-- [ ] **P4-05** Post-import UX: "Added to library" with an Open action; duplicates report "Already in your library". `[FR-001]`
+- [x] **P4-03** Kotlin `MainActivity`: VIEW and SEND intent filters, `onCreate`/`onNewIntent` copying the URI into `cacheDir/incoming/`, display-name resolution, `getInitialShare` MethodChannel plus an EventChannel. `[FR-001]`
+- [x] **P4-04** Dart `ShareIntentChannel`; the router-ready hook calls `getInitialShare()`; the stream feeds `ImportController.handleIncoming`. `[FR-001]`
+- [x] **P4-05** Post-import UX: "Added to library" with an Open action; duplicates report "Already in your library". `[FR-001]`
 - [x] **P4-06** `LibraryQuery` model and `DocumentDao.watchLibrary(query)` covering filter, sort, folder and search. `[FR-011, FR-013]`
 - [x] **P4-07** `LibraryScreen` list view with `DocumentListTile` (title, progress, page x of y, last read). `[FR-011]`
-- [ ] **P4-08** Grid view with `DocumentGridTile`; the view toggle persists. `[FR-011]`
+- [x] **P4-08** Grid view with `DocumentGridTile`; the view toggle persists. `[FR-011]`
 - [x] **P4-09** Filter chips: All, Reading, Unread, Completed, Favourites. `[FR-011, FR-020]`
 - [x] **P4-10** Sort menu: recently opened, recently added, name, progress, last read — persisted. `[FR-011]`
-- [ ] **P4-11** Library search field with debounce over title and file name. `[FR-013]`
-- [ ] **P4-12** `/search` screen reached from the Home quick action. `[FR-013]`
-- [ ] **P4-13** Folder create, rename and delete dialogs, with the `isDescendant` cycle guard. `[FR-012]`
-- [ ] **P4-14** `FolderScreen` listing subfolders and documents with a breadcrumb bar and nested navigation. `[FR-012]`
-- [ ] **P4-15** `MoveToFolderSheet` tree picker for both documents and folders. `[FR-012, FR-025]`
-- [ ] **P4-16** `DocumentActionsSheet`: Open, Continue, Rename, Move, Favourite, Mark completed/unread, Details, Share, Delete. `[FR-020, FR-023..FR-026]`
-- [ ] **P4-17** Rename (title only, file untouched), Delete (row + file, with confirmation), Share via `share_plus`. `[FR-023, FR-024, FR-026]`
+- [x] **P4-11** Library search field with debounce over title and file name. `[FR-013]`
+- [x] **P4-12** `/search` screen reached from the Home quick action. `[FR-013]`
+- [x] **P4-13** Folder create, rename and delete dialogs, with the `isDescendant` cycle guard. `[FR-012]`
+- [x] **P4-14** `FolderScreen` listing subfolders and documents with a breadcrumb bar and nested navigation. `[FR-012]`
+- [x] **P4-15** `MoveToFolderSheet` tree picker for both documents and folders. `[FR-012, FR-025]`
+- [x] **P4-16** `DocumentActionsSheet`: Open, Continue, Rename, Move, Favourite, Mark completed/unread, Details, Share, Delete. `[FR-020, FR-023..FR-026]`
+- [x] **P4-17** Rename (title only, file untouched), Delete (row + file, with confirmation), Share via `share_plus`. `[FR-023, FR-024, FR-026]`
 - [x] **P4-18** Home: Continue Reading (5 most recent in progress), Recent (10 by last opened), quick actions. `[FR-014]`
 - [x] **P4-19** Empty-library state with the logo mark and an Import call to action. `[FR-011]`
-- [ ] **P4-20** `DocumentDetailsScreen` with progress, pages, last opened and count placeholders. `[FR-011]`
+- [x] **P4-20** `DocumentDetailsScreen` with progress, pages, last opened and count placeholders. `[FR-011]`
 - [x] **P4-21** ~~Remove the Phase 2 dev import~~ - not needed, no dev import was ever written.
 
 > **Gate 4** — 8/8 of Gmail, WhatsApp, Files and Chrome shares landing in the library and opening, from both a cold and a warm start; folders nest three deep; every filter and sort returns the correct set over a 20-document seed.

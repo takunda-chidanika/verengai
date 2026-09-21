@@ -2,10 +2,13 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../core/constants.dart';
 import '../core/theme/app_theme.dart';
 import '../domain/models/enums.dart';
+import '../domain/services/import_pdf_service.dart';
+import '../features/import/widgets/share_intent_listener.dart';
 import '../features/settings/providers/settings_providers.dart';
 import 'router.dart';
 
@@ -22,6 +25,9 @@ class VerengaiApp extends ConsumerStatefulWidget {
 }
 
 class _VerengaiAppState extends ConsumerState<VerengaiApp> with WidgetsBindingObserver {
+  /// Lets an incoming share report itself even though it happens above every Scaffold.
+  final _messengerKey = GlobalKey<ScaffoldMessengerState>();
+
   @override
   void initState() {
     super.initState();
@@ -52,11 +58,47 @@ class _VerengaiAppState extends ConsumerState<VerengaiApp> with WidgetsBindingOb
         systemIsDark ? ReaderThemeMode.dark : ReaderThemeMode.light,
     };
 
+    final router = ref.watch(routerProvider);
+
     return MaterialApp.router(
       title: Verengai.appName,
       debugShowCheckedModeBanner: false,
       theme: AppTheme.of(mode),
-      routerConfig: ref.watch(routerProvider),
+      scaffoldMessengerKey: _messengerKey,
+      routerConfig: router,
+      builder: (context, child) => ShareIntentListener(
+        onImported: (result) => _announce(router, result),
+        child: child ?? const SizedBox.shrink(),
+      ),
     );
+  }
+
+  /// Reports what became of a shared file.
+  ///
+  /// A share is something the user did on purpose in another app, so it gets an acknowledgement and
+  /// a way straight into the document rather than appearing silently in the library.
+  void _announce(GoRouter router, ImportResult result) {
+    final (text, openId) = switch (result) {
+      ImportAdded(:final title, :final documentId) => ('Added "$title"', documentId),
+      ImportDuplicate(:final title, :final documentId) => (
+          '"$title" is already in your library',
+          documentId,
+        ),
+      ImportFailed(:final reason) => (reason, null),
+    };
+
+    _messengerKey.currentState
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(text),
+          action: openId == null
+              ? null
+              : SnackBarAction(
+                  label: 'Read',
+                  onPressed: () => router.push('/reader/$openId'),
+                ),
+        ),
+      );
   }
 }
