@@ -25,33 +25,40 @@ class PageIndicator extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Material(
+    return Semantics(
+      label: totalPages > 0
+          ? 'Page $currentPage of $totalPages'
+          : 'Page $currentPage',
+      button: onTap != null,
+      excludeSemantics: true,
+      child: Material(
       color: theme.colorScheme.surfaceContainerHigh.withValues(alpha: 0.92),
       borderRadius: BorderRadius.circular(20),
       clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                totalPages > 0 ? '$currentPage / $totalPages' : '$currentPage',
-                style: theme.textTheme.labelLarge,
-              ),
-              if (hasNotes) ...[
-                const SizedBox(width: 8),
-                Container(
-                  width: 6,
-                  height: 6,
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.primary,
-                    shape: BoxShape.circle,
-                  ),
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  totalPages > 0 ? '$currentPage / $totalPages' : '$currentPage',
+                  style: theme.textTheme.labelLarge,
                 ),
+                if (hasNotes) ...[
+                  const SizedBox(width: 8),
+                  Container(
+                    width: 6,
+                    height: 6,
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.primary,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),

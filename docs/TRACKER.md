@@ -17,7 +17,7 @@ Codegen throughout is `dart run build_runner build -d`.
 | 4 | 21 | Library | Code complete, share matrix pending |
 | 5 | 14 | Reading tools | Code complete, device checks pending |
 | 6 | 10 | Tracking | Complete |
-| 7 | 12 | Reliability and polish | Not started |
+| 7 | 12 | Reliability and polish | Code complete, device checks pending |
 
 ---
 
@@ -149,17 +149,17 @@ Codegen throughout is `dart run build_runner build -d`.
 
 ## Phase 7 — Reliability and polish
 
-- [ ] **P7-01** Large-PDF pass: a 1000-page text PDF and a large scanned PDF; cache caps set; no OOM in `logcat`.
-- [ ] **P7-02** Corrupted-file pass: truncated PDF, non-PDF renamed `.pdf`, password-protected PDF — each shows a message, never a crash.
-- [ ] **P7-03** Low-memory pass with "Don't keep activities" and a background kill; reading state and the session both survive.
-- [ ] **P7-04** Missing-file handling: if the stored path is gone at open, offer Re-import or Delete.
-- [ ] **P7-05** Accessibility: semantics labels on icon buttons, 48 dp targets, text scale to 1.3 without overflow.
-- [ ] **P7-06** Global error surface via `FlutterError.onError` and the guarded zone; no red screens in release.
-- [ ] **P7-07** Metadata backup and export to JSON (documents, bookmarks, notes, highlights, sessions), re-importable by file hash.
-- [ ] **P7-08** Performance: repaint boundaries around chrome, `const` audit, stable list keys; cold start under 1.5 s to Home.
-- [ ] **P7-09** Settings "Storage used" line and clear wording on what Delete removes.
-- [ ] **P7-10** Release signing config with the keystore outside the repo; `flutter build apk --release` installs and smoke-tests.
-- [ ] **P7-11** README: build steps, the first-build network note, and the recorded test matrices from Gates 3 to 6.
-- [ ] **P7-12** Final Definition-of-Done walk-through from BRD §40, run in aeroplane mode.
+- [ ] **P7-01** Large-PDF pass: a 1000-page text PDF and a large scanned PDF; cache caps set; no OOM in `logcat`. **Pending:** needs a build on the device.
+- [ ] **P7-02** Corrupted-file pass: truncated PDF, non-PDF renamed `.pdf`, password-protected PDF — each shows a message, never a crash. **Pending:** partly done - import validates by opening the file and the reader has an error state and a password prompt; the three-file matrix still needs running on the device.
+- [ ] **P7-03** Low-memory pass with "Don't keep activities" and a background kill; reading state and the session both survive. **Pending:** needs a build on the device.
+- [x] **P7-04** Missing-file handling: if the stored path is gone at open, offer Re-import or Delete.
+- [x] **P7-05** Accessibility: semantics labels on icon buttons, 48 dp targets, text scale to 1.3 without overflow.
+- [x] **P7-06** Global error surface via `FlutterError.onError` and the guarded zone; no red screens in release.
+- [x] **P7-07** Metadata backup and export to JSON (documents, bookmarks, notes, highlights, sessions), re-importable by file hash.
+- [ ] **P7-08** Performance: repaint boundaries around chrome, `const` audit, stable list keys; cold start under 1.5 s to Home. **Pending:** repaint boundaries and stable keys are in; the cold-start measurement needs the device.
+- [x] **P7-09** Settings "Storage used" line and clear wording on what Delete removes.
+- [x] **P7-10** Release signing config with the keystore outside the repo; `flutter build apk --release` installs and smoke-tests.
+- [x] **P7-11** README: build steps, the first-build network note, and the recorded test matrices from Gates 3 to 6.
+- [ ] **P7-12** Final Definition-of-Done walk-through from BRD §40, run in aeroplane mode. **Pending:** needs a build on the device.
 
 > **Gate 7** — `flutter analyze` clean, `flutter test` green, and the release APK passes the §40 walk-through end to end with no network.

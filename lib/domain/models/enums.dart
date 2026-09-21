@@ -73,3 +73,11 @@ extension ReaderThemeModeLabel on ReaderThemeMode {
         ReaderThemeMode.sepia => 'Sepia',
       };
 }
+
+extension HighlightStyleName on HighlightStyle {
+  /// Resolves a stored name, defaulting rather than throwing on anything unexpected.
+  static HighlightStyle parse(String? name) => HighlightStyle.values.firstWhere(
+        (style) => style.name == name,
+        orElse: () => HighlightStyle.highlight,
+      );
+}

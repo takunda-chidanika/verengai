@@ -20,29 +20,33 @@ class ProgressRing extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return SizedBox(
-      width: size,
-      height: size,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          SizedBox.expand(
-            child: CircularProgressIndicator(
-              value: progress.clamp(0.0, 1.0),
-              strokeWidth: strokeWidth,
-              backgroundColor: theme.colorScheme.outlineVariant,
-              strokeCap: StrokeCap.round,
-            ),
-          ),
-          if (showLabel)
-            Text(
-              '${(progress * 100).round()}',
-              style: theme.textTheme.labelSmall?.copyWith(
-                fontSize: size * 0.28,
-                fontWeight: FontWeight.w600,
+    return Semantics(
+      label: '${(progress * 100).round()} percent read',
+      excludeSemantics: true,
+      child: SizedBox(
+        width: size,
+        height: size,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            SizedBox.expand(
+              child: CircularProgressIndicator(
+                value: progress.clamp(0.0, 1.0),
+                strokeWidth: strokeWidth,
+                backgroundColor: theme.colorScheme.outlineVariant,
+                strokeCap: StrokeCap.round,
               ),
             ),
-        ],
+            if (showLabel)
+              Text(
+                '${(progress * 100).round()}',
+                style: theme.textTheme.labelSmall?.copyWith(
+                  fontSize: size * 0.28,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }

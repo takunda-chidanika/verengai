@@ -1,0 +1,6 @@
+# Copy to android/key.properties and fill in. That file is gitignored - the keystore it names must
+# never be committed, and losing it means never being able to update the app on a device again.
+storeFile=/absolute/path/to/verengai-release.jks
+storePassword=
+keyAlias=verengai
+keyPassword=

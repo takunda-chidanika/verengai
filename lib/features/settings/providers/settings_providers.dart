@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../data/providers.dart';
 import '../../../domain/models/enums.dart';
+import '../../../domain/services/metadata_backup.dart';
 
 final appThemeModeProvider = StreamProvider<AppThemeMode>(
   (ref) => ref.watch(preferenceRepositoryProvider).watchAppTheme(),
@@ -22,4 +23,12 @@ final keepScreenOnPreferenceProvider = StreamProvider<bool>(
 /// Storage occupied by imported PDFs, shown in Settings.
 final storageUsedBytesProvider = FutureProvider.autoDispose<int>(
   (ref) => ref.watch(pdfFileStoreProvider).usedBytes(),
+);
+
+final metadataBackupProvider = Provider<MetadataBackup>(
+  (ref) => MetadataBackup(
+    database: ref.watch(appDatabaseProvider),
+    documents: ref.watch(documentRepositoryProvider),
+    annotations: ref.watch(annotationRepositoryProvider),
+  ),
 );

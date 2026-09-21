@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -19,6 +20,7 @@ import '../../../domain/models/enums.dart';
 import '../../../domain/services/reading_session_tracker.dart';
 import '../../../domain/services/reading_state_recorder.dart';
 import '../../document/providers/document_providers.dart';
+import '../../library/providers/folder_providers.dart';
 import '../providers/reader_providers.dart';
 import '../widgets/highlight_painter.dart';
 import '../widgets/page_layouts.dart';
@@ -594,6 +596,21 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with WidgetsBinding
                 onBack: () => context.pop(),
               );
             }
+            // The row can outlive the file - a restore from backup, or storage cleared by the
+            // system. Better to say so and offer a way out than to hand pdfrx a path that is not
+            // there and show its loader forever.
+            if (!File(document.filePath).existsSync()) {
+              return _ReaderError(
+                message: 'The file for "${document.title}" is missing.',
+                detail: 'It may have been removed when storage was cleared. Import it again, or '
+                    'remove it from your library.',
+                onBack: () => context.pop(),
+                onRemove: () async {
+                  await ref.read(libraryActionsProvider).delete(document);
+                  if (context.mounted) context.pop();
+                },
+              );
+            }
             return Stack(
               fit: StackFit.expand,
               children: [
@@ -764,11 +781,17 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with WidgetsBinding
 
 /// Shown when a document cannot be opened at all.
 class _ReaderError extends StatelessWidget {
-  const _ReaderError({required this.message, this.detail, required this.onBack});
+  const _ReaderError({
+    required this.message,
+    this.detail,
+    required this.onBack,
+    this.onRemove,
+  });
 
   final String message;
   final String? detail;
   final VoidCallback onBack;
+  final Future<void> Function()? onRemove;
 
   @override
   Widget build(BuildContext context) {
@@ -793,6 +816,12 @@ class _ReaderError extends StatelessWidget {
             ],
             const SizedBox(height: 24),
             FilledButton(onPressed: onBack, child: const Text('Back to library')),
+            if (onRemove != null)
+              TextButton(
+                onPressed: onRemove,
+                style: TextButton.styleFrom(foregroundColor: theme.colorScheme.error),
+                child: const Text('Remove from library'),
+              ),
           ],
         ),
       ),

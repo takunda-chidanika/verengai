@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pdfrx/pdfrx.dart';
@@ -37,6 +38,13 @@ Future<void> bootstrap() async {
         debugPrint('Verengai: ${details.exceptionAsString()}');
       };
 
+      // A red error box in a released reader is worse than useless - it tells the user nothing and
+      // looks like the app has broken beyond repair. In debug it stays, because that is where it
+      // does its job.
+      if (kReleaseMode) {
+        ErrorWidget.builder = (details) => const _SomethingWentWrong();
+      }
+
       runApp(
         UncontrolledProviderScope(
           container: container,
@@ -46,4 +54,24 @@ Future<void> bootstrap() async {
     },
     (error, stack) => debugPrint('Verengai: uncaught error: $error\n$stack'),
   );
+}
+
+/// Replaces Flutter's red error box in release builds.
+class _SomethingWentWrong extends StatelessWidget {
+  const _SomethingWentWrong();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Material(
+      child: Center(
+        child: Padding(
+          padding: EdgeInsets.all(24),
+          child: Text(
+            'Something went wrong drawing this screen. Going back and returning usually clears it.',
+            textAlign: TextAlign.center,
+          ),
+        ),
+      ),
+    );
+  }
 }

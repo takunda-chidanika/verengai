@@ -38,10 +38,11 @@ class SelectionToolbar extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                for (final colour in AppColors.highlightPalette)
+                for (final entry in _paletteNames.entries)
                   _Swatch(
-                    colour: colour,
-                    onTap: () => onHighlight(colour, HighlightStyle.highlight),
+                    colour: entry.key,
+                    label: entry.value,
+                    onTap: () => onHighlight(entry.key, HighlightStyle.highlight),
                   ),
                 const SizedBox(width: 4),
                 VerticalDivider(
@@ -75,25 +76,42 @@ class SelectionToolbar extends StatelessWidget {
   }
 }
 
+/// Names for the palette, so the swatches are reachable without seeing them.
+final _paletteNames = <Color, String>{
+  AppColors.highlightYellow: 'Yellow',
+  AppColors.highlightGreen: 'Green',
+  AppColors.highlightBlue: 'Blue',
+  AppColors.highlightPink: 'Pink',
+};
+
 class _Swatch extends StatelessWidget {
-  const _Swatch({required this.colour, required this.onTap});
+  const _Swatch({required this.colour, required this.label, required this.onTap});
 
   final Color colour;
+  final String label;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.symmetric(horizontal: 3),
-        child: InkWell(
-          onTap: onTap,
-          customBorder: const CircleBorder(),
-          child: Container(
-            width: 30,
-            height: 30,
-            decoration: BoxDecoration(
-              color: colour,
-              shape: BoxShape.circle,
-              border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
+        child: Tooltip(
+          message: 'Highlight in $label',
+          child: InkWell(
+            onTap: onTap,
+            customBorder: const CircleBorder(),
+            child: Container(
+              width: 44,
+              height: 44,
+              padding: const EdgeInsets.all(7),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: colour,
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: Theme.of(context).colorScheme.outlineVariant,
+                  ),
+                ),
+              ),
             ),
           ),
         ),
