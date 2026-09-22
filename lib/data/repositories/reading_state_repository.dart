@@ -107,15 +107,6 @@ class ReadingStateRepository {
         DocumentSettingsCompanion(pageMode: Value(mode), updatedAt: Value(DateTime.now())),
       );
 
-  Future<void> setReadingDirection(int documentId, ReadingDirection direction) =>
-      _db.documentDao.updateSettings(
-        documentId,
-        DocumentSettingsCompanion(
-          readingDirection: Value(direction),
-          updatedAt: Value(DateTime.now()),
-        ),
-      );
-
   Future<void> setBrightness(int documentId, double? brightness) =>
       _db.documentDao.updateSettings(
         documentId,

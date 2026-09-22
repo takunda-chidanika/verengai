@@ -31,7 +31,6 @@ class ReaderSettingsSheet extends ConsumerWidget {
 
     final readerTheme = settings?.theme;
     final mode = settings?.pageMode ?? PageMode.continuous;
-    final direction = settings?.readingDirection ?? ReadingDirection.vertical;
     final orientation = settings?.orientation ?? OrientationLock.auto;
     final invert = settings?.invertPages ?? true;
     final brightness = settings?.brightness;
@@ -86,15 +85,6 @@ class ReaderSettingsSheet extends ConsumerWidget {
               title: const Text('One page at a time'),
               subtitle: const Text('Instead of a continuous scroll'),
             ),
-            SwitchListTile(
-              value: direction == ReadingDirection.horizontal,
-              onChanged: (horizontal) => reading.setReadingDirection(
-                documentId,
-                horizontal ? ReadingDirection.horizontal : ReadingDirection.vertical,
-              ),
-              title: const Text('Turn pages sideways'),
-            ),
-
             const Divider(height: 24),
             _Heading('Screen', theme),
             ListTile(

@@ -14,6 +14,12 @@ enum DocumentStatus { unread, reading, completed }
 enum PageMode { continuous, single }
 
 /// Which way pages advance.
+///
+/// Vestigial. Reading is vertical only - the reader clamps the view so a page can never be scrolled
+/// sideways at reading zoom, which leaves nothing for a horizontal mode to mean. The column is kept
+/// because dropping it would need a schema version of its own; the next migration that happens for
+/// another reason should take it.
+@Deprecated('Reading is vertical only; this is kept for the database column')
 enum ReadingDirection { vertical, horizontal }
 
 /// The reading theme. Applied as a screen-space filter over the rendered page - Verengai never

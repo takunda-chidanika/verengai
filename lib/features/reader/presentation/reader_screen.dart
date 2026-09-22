@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -25,6 +26,7 @@ import 'package:verengai/features/settings/providers/settings_providers.dart';
 import 'package:verengai/features/reader/providers/reader_providers.dart';
 import 'package:verengai/features/reader/widgets/highlight_painter.dart';
 import 'package:verengai/features/reader/widgets/page_layouts.dart';
+import 'package:verengai/features/reader/widgets/reader_clamp.dart';
 import 'package:verengai/features/reader/widgets/reader_chrome.dart';
 import 'package:verengai/features/reader/widgets/reader_settings_sheet.dart';
 import 'package:verengai/features/reader/widgets/search_panel.dart';
@@ -171,11 +173,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with WidgetsBinding
       await controller.goToPage(pageNumber: target, duration: Duration.zero);
     } else {
       final saved = await ref.read(readingStateRepositoryProvider).load(widget.documentId);
-      if (saved != null) {
-        await recorder.restore(saved);
-      } else {
-        _fitFirstView(document);
-      }
+      if (saved != null) await recorder.restore(saved);
     }
 
     if (mounted) {
@@ -183,18 +181,6 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with WidgetsBinding
         _restored = true;
         _currentPage = controller.pageNumber ?? _currentPage;
       });
-    }
-  }
-
-  /// Chooses the opening zoom for a document being read for the first time.
-  ///
-  /// Fit-width is right for a portrait page and wrong for a landscape one: fitting a wide page to
-  /// the width leaves it taller than the screen, so it opens mid-page. Fitting the whole page shows
-  /// it as it was laid out.
-  void _fitFirstView(PdfDocument document) {
-    final first = document.pages.first;
-    if (first.width > first.height) {
-      _controller.goTo(_controller.calcMatrixForFit(pageNumber: 1), duration: Duration.zero);
     }
   }
 
@@ -426,7 +412,6 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with WidgetsBinding
     _chromeTimer?.cancel();
     final reading = ref.read(readingStateRepositoryProvider);
     final mode = settings?.pageMode ?? PageMode.continuous;
-    final direction = settings?.readingDirection ?? ReadingDirection.vertical;
 
     await showModalBottomSheet<void>(
       context: context,
@@ -503,18 +488,6 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with WidgetsBinding
                 reading.setPageMode(
                   widget.documentId,
                   single ? PageMode.single : PageMode.continuous,
-                );
-              },
-            ),
-            SwitchListTile(
-              secondary: const Icon(Icons.swap_horiz),
-              title: const Text('Turn pages sideways'),
-              value: direction == ReadingDirection.horizontal,
-              onChanged: (horizontal) {
-                Navigator.of(context).pop();
-                reading.setReadingDirection(
-                  widget.documentId,
-                  horizontal ? ReadingDirection.horizontal : ReadingDirection.vertical,
                 );
               },
             ),
@@ -677,7 +650,6 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with WidgetsBinding
     List<Highlight> highlights,
   ) {
     final mode = settings?.pageMode ?? PageMode.continuous;
-    final direction = settings?.readingDirection ?? ReadingDirection.vertical;
     final readerTheme = settings?.theme ?? ReaderThemeMode.light;
 
     // The page is held back until the saved position has been applied. Without this the reader
@@ -689,7 +661,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with WidgetsBinding
       child: ReaderTheme.apply(
         mode: readerTheme,
         invertPages: settings?.invertPages ?? true,
-        child: _viewer(document, mode, direction, gutter, settings, highlights),
+        child: _viewer(document, mode, gutter, settings, highlights),
       ),
     );
   }
@@ -697,7 +669,6 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with WidgetsBinding
   Widget _viewer(
     Document document,
     PageMode mode,
-    ReadingDirection direction,
     Color gutter,
     DocumentSetting? settings,
     List<Highlight> highlights,
@@ -712,13 +683,35 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with WidgetsBinding
       params: PdfViewerParams(
         backgroundColor: gutter,
         margin: 12,
-        layoutPages: PageLayouts.forMode(mode, direction),
+        layoutPages: PageLayouts.forMode(mode),
+        // Reading only ever moves up and down. The clamp refuses to zoom out past fit-width, so the
+        // page always fills the screen and there is no slack to drift into, and it pins the
+        // horizontal position while the content fits. Zoom in and the pin lifts by itself, because
+        // then there genuinely is more page to reach.
+        normalizeMatrix: (matrix, viewSize, layout, controller) {
+          if (controller == null || !controller.isReady) return matrix;
+          final clamped = clampToVertical(
+            zoom: matrix.zoom,
+            position: matrix.calcPosition(viewSize),
+            viewSize: viewSize,
+            documentSize: layout.documentSize,
+          );
+          return controller.calcMatrixFor(
+            clamped.position,
+            zoom: clamped.zoom,
+            viewSize: viewSize,
+          );
+        },
         // The floor is whatever makes the page fit, not a fixed number. A flat 0.9 is still too
         // zoomed in for a landscape page, which leaves it wider than the screen with no way to
         // zoom out far enough to see it. 6x is past the point where a scanned page turns to mush.
-        sizeDelegateProvider: const PdfViewerSizeDelegateProviderLegacy(
+        sizeDelegateProvider: PdfViewerSizeDelegateProviderLegacy(
           maxScale: 6,
-          useAlternativeFitScaleAsMinScale: true,
+          // Open filling the width. fitZoom is pdfrx's fit-the-whole-page scale, which can leave a
+          // page narrower than the screen; the clamp would raise it anyway, so this just avoids a
+          // visible correction on the first frame.
+          calculateInitialZoom: (document, controller, fitZoom, coverZoom) =>
+              math.max(fitZoom, controller.viewSize.width / controller.layout.documentSize.width),
         ),
         // Caps PDFium's decoded-page cache so a long scanned book cannot exhaust memory.
         maxImageBytesCachedOnMemory: Verengai.maxPageCacheBytes,
