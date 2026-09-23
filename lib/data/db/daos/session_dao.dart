@@ -21,6 +21,10 @@ class SessionDao extends DatabaseAccessor<AppDatabase> with _$SessionDaoMixin {
   ///
   /// The end time is derived from the accumulated active seconds rather than "now", so a session
   /// abandoned three days ago does not report three days of reading.
+  /// Every session for one document, for the backup.
+  Future<List<ReadingSession>> sessionsForDocument(int documentId) =>
+      (select(readingSessions)..where((s) => s.documentId.equals(documentId))).get();
+
   Future<int> closeOrphanedSessions() async {
     final orphans = await (select(readingSessions)..where((s) => s.endedAt.isNull())).get();
     for (final session in orphans) {

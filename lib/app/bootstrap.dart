@@ -67,6 +67,12 @@ Future<void> bootstrap() async {
           // otherwise the scan would see those rows as having no file.
           await sync.relocateLegacy();
           await sync.scan();
+          // The scan has just rebuilt the documents from the files on disk. Anything the reader had
+          // built up around them - progress, notes, highlights, history - is restored onto those by
+          // content, which is what makes a reinstall pick up where the last install left off.
+          await container
+              .read(metadataBackupProvider)
+              .restoreFromLibrary(container.read(libraryStorageProvider));
           await sync.watch();
         } catch (error) {
           debugPrint('Verengai: could not sync the library folder: $error');

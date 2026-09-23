@@ -87,3 +87,11 @@ extension HighlightStyleName on HighlightStyle {
         orElse: () => HighlightStyle.highlight,
       );
 }
+
+extension DocumentStatusName on DocumentStatus {
+  /// Resolves a stored name, defaulting rather than throwing on anything unexpected.
+  static DocumentStatus parse(String? name) => DocumentStatus.values.firstWhere(
+        (status) => status.name == name,
+        orElse: () => DocumentStatus.unread,
+      );
+}

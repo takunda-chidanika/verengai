@@ -6,6 +6,7 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import 'package:verengai/data/db/app_database.dart';
+import 'package:verengai/data/files/library_storage.dart';
 import 'package:verengai/data/repositories/annotation_repository.dart';
 import 'package:verengai/data/repositories/document_repository.dart';
 import 'package:verengai/domain/models/enums.dart';
@@ -37,8 +38,51 @@ class MetadataBackup {
 
   static const _formatVersion = 1;
 
+  /// The copy kept inside the Verengai folder.
+  ///
+  /// The PDFs already survive uninstalling, because they live in shared storage. The database does
+  /// not - it sits in the app's private storage, which Android deletes. So everything the reader
+  /// built up around those files travels beside them instead: progress, bookmarks, notes,
+  /// highlights and the reading history, matched back by content when the app is installed again.
+  ///
+  /// The leading dot keeps it out of the way in a file manager, and the folder scan ignores
+  /// anything that is not a PDF, so it is never mistaken for a document.
+  static const libraryFileName = '.verengai-library.json';
+
+  /// Writes the copy that survives an uninstall.
+  Future<void> saveToLibrary(LibraryStorage storage) async {
+    try {
+      final root = await storage.root();
+      await export(to: File(p.join(root.path, libraryFileName)));
+    } on StorageUnavailable {
+      // No folder to write into yet.
+    } on FileSystemException {
+      // Out of space, or the card was pulled. The database is still the live copy.
+    }
+  }
+
+  /// Restores from the copy in the Verengai folder, if there is one.
+  ///
+  /// Run after the folder scan, not before: the scan is what recreates the documents from the files
+  /// on disk, and this matches onto them by content. With no documents to match, there would be
+  /// nothing to restore onto.
+  Future<BackupRestoreResult> restoreFromLibrary(LibraryStorage storage) async {
+    try {
+      final root = await storage.root();
+      final file = File(p.join(root.path, libraryFileName));
+      if (!file.existsSync()) {
+        return const BackupRestoreResult(matched: 0, skipped: 0, failed: false);
+      }
+      return await import(file);
+    } on StorageUnavailable {
+      return const BackupRestoreResult(matched: 0, skipped: 0, failed: false);
+    }
+  }
+
   /// Writes a backup file and returns it, ready to hand to the share sheet.
-  Future<File> export() async {
+  ///
+  /// [to] overrides the destination, which is how the copy kept in the Verengai folder is written.
+  Future<File> export({File? to}) async {
     final all = await documents.all();
     final entries = <Map<String, Object?>>[];
 
@@ -46,6 +90,7 @@ class MetadataBackup {
       final bookmarks = await annotations.watchBookmarks(document.id).first;
       final notes = await annotations.watchNotes(document.id).first;
       final highlights = await annotations.watchHighlights(document.id).first;
+      final sessions = await database.sessionDao.sessionsForDocument(document.id);
 
       entries.add({
         'hash': document.fileHash,
@@ -84,6 +129,19 @@ class MetadataBackup {
               'createdAt': h.createdAt.toIso8601String(),
             },
         ],
+        // Without these the reading history, the statistics and the streak all reset, which is
+        // most of what someone means when they say they want their history back.
+        'sessions': [
+          for (final session in sessions)
+            {
+              'startedAt': session.startedAt.toIso8601String(),
+              'endedAt': session.endedAt?.toIso8601String(),
+              'activeSeconds': session.activeSeconds,
+              'startPage': session.startPage,
+              'endPage': session.endPage,
+              'pagesRead': session.pagesRead,
+            },
+        ],
       });
     }
 
@@ -93,9 +151,14 @@ class MetadataBackup {
       'documents': entries,
     };
 
-    final directory = _outputDirectory ?? await getTemporaryDirectory();
-    final stamp = DateTime.now().toIso8601String().split('T').first;
-    final file = File(p.join(directory.path, 'verengai-backup-$stamp.json'));
+    final File file;
+    if (to != null) {
+      file = to;
+    } else {
+      final directory = _outputDirectory ?? await getTemporaryDirectory();
+      final stamp = DateTime.now().toIso8601String().split('T').first;
+      file = File(p.join(directory.path, 'verengai-backup-$stamp.json'));
+    }
     await file.writeAsString(const JsonEncoder.withIndent('  ').convert(payload));
     return file;
   }
@@ -127,6 +190,7 @@ class MetadataBackup {
       await database.transaction(() async {
         await _restoreProgress(document, entry);
         await _restoreAnnotations(document.id, entry);
+        await _restoreSessions(document.id, entry);
       });
     }
 
@@ -136,10 +200,21 @@ class MetadataBackup {
   Future<void> _restoreProgress(Document document, Map<Object?, Object?> entry) async {
     final currentPage = entry['currentPage'];
     final maxReached = entry['maxPageReached'];
+    final title = entry['title'];
+    final status = entry['status'];
+
+    // After a reinstall the document has just been re-imported from the file, so its title is the
+    // file name and its status is unread. Anything the reader had changed is worth putting back -
+    // but only when it is not already set, so restoring over a live library cannot undo newer work.
+    final renamed = title is String &&
+        title.isNotEmpty &&
+        document.title != title &&
+        document.status == DocumentStatus.unread;
 
     await database.documentDao.updateFields(
       document.id,
       DocumentsCompanion(
+        title: renamed ? Value(title) : const Value.absent(),
         // Only ever moves progress forwards. A stale backup should not drag a reader who has since
         // got further back to where they were.
         currentPage: currentPage is int && currentPage > document.currentPage
@@ -148,11 +223,51 @@ class MetadataBackup {
         maxPageReached: maxReached is int && maxReached > document.maxPageReached
             ? Value(maxReached)
             : const Value.absent(),
+        status: document.status == DocumentStatus.unread && status is String
+            ? Value(DocumentStatusName.parse(status))
+            : const Value.absent(),
         isFavourite:
             entry['isFavourite'] == true ? const Value(true) : const Value.absent(),
+        lastOpenedAt: document.lastOpenedAt == null
+            ? Value(_date(entry['lastOpenedAt']))
+            : const Value.absent(),
+        completedAt: document.completedAt == null
+            ? Value(_date(entry['completedAt']))
+            : const Value.absent(),
         updatedAt: Value(DateTime.now()),
       ),
     );
+  }
+
+  static DateTime? _date(Object? raw) =>
+      raw is String ? DateTime.tryParse(raw) : null;
+
+  /// Puts the reading history back.
+  ///
+  /// Sessions are identified by when they started, which is as close to a natural key as they have
+  /// - two sessions of the same document cannot begin at the same instant. That makes restoring the
+  /// same backup twice a no-op rather than a way to double your reading time.
+  Future<void> _restoreSessions(int documentId, Map<Object?, Object?> entry) async {
+    final existing = await database.sessionDao.sessionsForDocument(documentId);
+    final known = existing.map((s) => s.startedAt.toIso8601String()).toSet();
+
+    for (final raw in (entry['sessions'] as List? ?? const []).whereType<Map>()) {
+      final startedAt = _date(raw['startedAt']);
+      if (startedAt == null) continue;
+      if (known.contains(startedAt.toIso8601String())) continue;
+
+      await database.sessionDao.startSession(
+        ReadingSessionsCompanion.insert(
+          documentId: documentId,
+          startedAt: startedAt,
+          endedAt: Value(_date(raw['endedAt'])),
+          activeSeconds: Value(raw['activeSeconds'] as int? ?? 0),
+          startPage: raw['startPage'] as int? ?? 1,
+          endPage: raw['endPage'] as int? ?? 1,
+          pagesRead: Value(raw['pagesRead'] as int? ?? 0),
+        ),
+      );
+    }
   }
 
   Future<void> _restoreAnnotations(int documentId, Map<Object?, Object?> entry) async {

@@ -48,6 +48,16 @@ class _VerengaiAppState extends ConsumerState<VerengaiApp> with WidgetsBindingOb
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) {
+      // The cheapest moment to write the copy that outlives an uninstall: the user is not looking,
+      // and everything they just did is finished.
+      unawaited(
+        ref
+            .read(metadataBackupProvider)
+            .saveToLibrary(ref.read(libraryStorageProvider)),
+      );
+      return;
+    }
     if (state != AppLifecycleState.resumed) return;
     // Coming back is the moment to catch anything changed in the folder while the app was away.
     // The watcher cannot be relied on for that: shared storage is a FUSE mount, where inotify does
