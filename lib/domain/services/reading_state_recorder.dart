@@ -67,6 +67,7 @@ class ReadingStateRecorder with WidgetsBindingObserver {
       pageRect: layouts[page - 1],
       visibleRect: controller.visibleRect,
       viewWidth: controller.viewSize.width,
+      documentWidth: controller.layout.documentSize.width,
       currentZoom: controller.currentZoom,
     );
   }
@@ -113,7 +114,7 @@ class ReadingStateRecorder with WidgetsBindingObserver {
         documentOffset: ReadingPosition.offsetFor(snapshot, pageRect),
         zoom: ReadingPosition.zoomFor(
           snapshot,
-          pageRect: pageRect,
+          documentWidth: controller.layout.documentSize.width,
           viewWidth: controller.viewSize.width,
         ),
         duration: Duration.zero,

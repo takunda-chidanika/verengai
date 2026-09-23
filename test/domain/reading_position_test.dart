@@ -14,6 +14,7 @@ void main() {
         documentId: 1,
         pageNumber: 47,
         pageRect: _pageRect,
+        documentWidth: _pageRect.width,
         // A third of the way down page 47, hard against its left edge.
         visibleRect: const Rect.fromLTWH(0, 4000 + 800 / 3, 600, 800),
         viewWidth: 600,
@@ -32,6 +33,7 @@ void main() {
         documentId: 1,
         pageNumber: 1,
         pageRect: _pageRect,
+        documentWidth: _pageRect.width,
         visibleRect: const Rect.fromLTWH(0, 4000, 300, 400),
         viewWidth: 300,
         currentZoom: 1,
@@ -46,6 +48,7 @@ void main() {
         documentId: 1,
         pageNumber: 1,
         pageRect: Rect.zero,
+        documentWidth: 0,
         visibleRect: const Rect.fromLTWH(0, 0, 600, 800),
         viewWidth: 600,
         currentZoom: 1,
@@ -64,6 +67,7 @@ void main() {
         documentId: 1,
         pageNumber: 47,
         pageRect: _pageRect,
+        documentWidth: _pageRect.width,
         visibleRect: visible,
         viewWidth: 600,
         currentZoom: 1,
@@ -82,6 +86,7 @@ void main() {
         documentId: 1,
         pageNumber: 47,
         pageRect: _pageRect,
+        documentWidth: _pageRect.width,
         visibleRect: const Rect.fromLTWH(0, 4000 + 200, 600, 800),
         viewWidth: 600,
         currentZoom: 1,
@@ -89,7 +94,11 @@ void main() {
 
       const rotated = Rect.fromLTWH(0, 9000, 1200, 1600);
       final offset = ReadingPosition.offsetFor(snapshot, rotated);
-      final zoom = ReadingPosition.zoomFor(snapshot, pageRect: rotated, viewWidth: 1200);
+      final zoom = ReadingPosition.zoomFor(
+        snapshot,
+        documentWidth: rotated.width,
+        viewWidth: 1200,
+      );
 
       // A quarter of the way down the page, wherever that page now is and however big it now is.
       expect(offset.dy, closeTo(9000 + 1600 * 0.25, 0.0001));
@@ -102,6 +111,7 @@ void main() {
         documentId: 1,
         pageNumber: 10,
         pageRect: _pageRect,
+        documentWidth: _pageRect.width,
         visibleRect: const Rect.fromLTWH(0, 4000, 480, 640),
         viewWidth: 480,
         currentZoom: 1,
@@ -109,7 +119,11 @@ void main() {
       expect(snapshot.zoomRelative, closeTo(1.25, 0.0001));
 
       // Same document opened on a wider screen: 1.25x fit-width now means a larger absolute zoom.
-      final zoom = ReadingPosition.zoomFor(snapshot, pageRect: _pageRect, viewWidth: 900);
+      final zoom = ReadingPosition.zoomFor(
+        snapshot,
+        documentWidth: _pageRect.width,
+        viewWidth: 900,
+      );
       expect(zoom, closeTo(1.25 * (900 / 600), 0.0001));
     });
   });

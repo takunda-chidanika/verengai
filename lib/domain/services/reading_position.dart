@@ -13,13 +13,18 @@ import 'package:verengai/domain/models/reading_snapshot.dart';
 /// on the page itself. Layout coordinates shift the moment the device rotates, the page mode
 /// changes, or the viewer's margins differ; the fraction does not.
 abstract final class ReadingPosition {
-  /// Fit-width zoom for a page: how much the page must scale to span the viewport.
+  /// Fit-width zoom: how much the document must scale to span the viewport.
   ///
-  /// Used as the unit for stored zoom, so 1.0 means fit-width on any screen and the BRD's
+  /// Measured against the **document** rather than the page, because the document is what fills the
+  /// screen - the viewer puts a margin either side of every page, and a zoom that makes the page
+  /// exactly screen-width makes the document wider than the screen, which is enough to reintroduce
+  /// sideways scrolling.
+  ///
+  /// This is the unit for stored zoom, so 1.0 means "fills the screen" on any device and the BRD's
   /// "Zoom: 125%" means the same thing on a phone and a tablet.
-  static double fitWidthZoom({required double viewWidth, required double pageWidth}) {
-    if (pageWidth <= 0) return 1;
-    return viewWidth / pageWidth;
+  static double fitWidthZoom({required double viewWidth, required double documentWidth}) {
+    if (documentWidth <= 0) return 1;
+    return viewWidth / documentWidth;
   }
 
   /// Turns the current viewport into a storable snapshot.
@@ -29,9 +34,10 @@ abstract final class ReadingPosition {
     required Rect pageRect,
     required Rect visibleRect,
     required double viewWidth,
+    required double documentWidth,
     required double currentZoom,
   }) {
-    final fit = fitWidthZoom(viewWidth: viewWidth, pageWidth: pageRect.width);
+    final fit = fitWidthZoom(viewWidth: viewWidth, documentWidth: documentWidth);
     return ReadingSnapshot(
       documentId: documentId,
       pageNumber: pageNumber,
@@ -56,9 +62,9 @@ abstract final class ReadingPosition {
   /// The absolute zoom that reproduces the stored relative zoom on this screen.
   static double zoomFor(
     ReadingSnapshot snapshot, {
-    required Rect pageRect,
+    required double documentWidth,
     required double viewWidth,
   }) =>
       snapshot.zoomRelative *
-      fitWidthZoom(viewWidth: viewWidth, pageWidth: pageRect.width);
+      fitWidthZoom(viewWidth: viewWidth, documentWidth: documentWidth);
 }

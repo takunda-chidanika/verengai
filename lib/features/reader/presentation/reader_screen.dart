@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math' as math;
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -707,11 +706,10 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with WidgetsBinding
         // zoom out far enough to see it. 6x is past the point where a scanned page turns to mush.
         sizeDelegateProvider: PdfViewerSizeDelegateProviderLegacy(
           maxScale: 6,
-          // Open filling the width. fitZoom is pdfrx's fit-the-whole-page scale, which can leave a
-          // page narrower than the screen; the clamp would raise it anyway, so this just avoids a
-          // visible correction on the first frame.
-          calculateInitialZoom: (document, controller, fitZoom, coverZoom) =>
-              math.max(fitZoom, controller.viewSize.width / controller.layout.documentSize.width),
+          // A document opens filling the width. coverZoom is exactly that - the scale at which the
+          // document's bounding box spans the viewport - whereas fitZoom fits the whole page, which
+          // on a tall page leaves it smaller than the screen with slack either side.
+          calculateInitialZoom: (document, controller, fitZoom, coverZoom) => coverZoom,
         ),
         // Caps PDFium's decoded-page cache so a long scanned book cannot exhaust memory.
         maxImageBytesCachedOnMemory: Verengai.maxPageCacheBytes,
