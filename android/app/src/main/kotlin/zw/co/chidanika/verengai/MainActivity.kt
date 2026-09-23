@@ -54,6 +54,7 @@ class MainActivity : FlutterActivity() {
 
         DndChannel(this).register(flutterEngine.dartExecutor.binaryMessenger)
         StoragePermissionChannel(this).register(flutterEngine.dartExecutor.binaryMessenger)
+        BatteryChannel(this).register(flutterEngine.dartExecutor.binaryMessenger)
 
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, METHOD_CHANNEL)
             .setMethodCallHandler { call, result ->

@@ -28,6 +28,7 @@ import 'package:verengai/features/reader/widgets/page_layouts.dart';
 import 'package:verengai/features/reader/widgets/reader_clamp.dart';
 import 'package:verengai/features/reader/widgets/reader_chrome.dart';
 import 'package:verengai/features/reader/widgets/reader_settings_sheet.dart';
+import 'package:verengai/features/reader/widgets/reading_status.dart';
 import 'package:verengai/features/reader/widgets/search_panel.dart';
 import 'package:verengai/features/reader/widgets/selection_toolbar.dart';
 
@@ -601,6 +602,10 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with WidgetsBinding
               fit: StackFit.expand,
               children: [
                 _buildViewer(document, settings, gutter, highlights),
+                // Before the chrome, so tapping for controls covers it rather than the two fighting
+                // over the same corner. With the controls hidden - the normal state - it is the only
+                // thing on screen besides the page.
+                const ReadingStatus(),
                 ReaderChrome(
                   visible: _chromeVisible,
                   title: document.title,
