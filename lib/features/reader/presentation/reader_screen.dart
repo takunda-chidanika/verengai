@@ -415,82 +415,87 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with WidgetsBinding
     await showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
+      // The sheet outgrew a short screen once it gained the note and annotation entries.
+      // Scrollable, and free to use the full height, rather than overflowing.
+      isScrollControlled: true,
       builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.fit_screen_outlined),
-              title: const Text('Fit page'),
-              onTap: () {
-                Navigator.of(context).pop();
-                _fitPage();
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.width_normal_outlined),
-              title: const Text('Fit width'),
-              onTap: () {
-                Navigator.of(context).pop();
-                _fitWidth();
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.numbers_outlined),
-              title: const Text('Go to page'),
-              onTap: () {
-                Navigator.of(context).pop();
-                _promptForPage();
-              },
-            ),
-            const Divider(),
-            ListTile(
-              leading: const Icon(Icons.note_add_outlined),
-              title: Text('Add a note on page $_currentPage'),
-              onTap: () {
-                Navigator.of(context).pop();
-                _addNote();
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.bookmarks_outlined),
-              title: const Text('Bookmarks'),
-              onTap: () {
-                Navigator.of(context).pop();
-                context.push('/document/${widget.documentId}/bookmarks');
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.sticky_note_2_outlined),
-              title: const Text('Notes'),
-              onTap: () {
-                Navigator.of(context).pop();
-                context.push('/document/${widget.documentId}/notes');
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.highlight_alt_outlined),
-              title: const Text('Highlights'),
-              onTap: () {
-                Navigator.of(context).pop();
-                context.push('/document/${widget.documentId}/highlights');
-              },
-            ),
-            const Divider(),
-            SwitchListTile(
-              secondary: const Icon(Icons.auto_stories_outlined),
-              title: const Text('One page at a time'),
-              subtitle: const Text('Instead of a continuous scroll'),
-              value: mode == PageMode.single,
-              onChanged: (single) {
-                Navigator.of(context).pop();
-                reading.setPageMode(
-                  widget.documentId,
-                  single ? PageMode.single : PageMode.continuous,
-                );
-              },
-            ),
-          ],
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: const Icon(Icons.fit_screen_outlined),
+                title: const Text('Fit page'),
+                onTap: () {
+                  Navigator.of(context).pop();
+                  _fitPage();
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.width_normal_outlined),
+                title: const Text('Fit width'),
+                onTap: () {
+                  Navigator.of(context).pop();
+                  _fitWidth();
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.numbers_outlined),
+                title: const Text('Go to page'),
+                onTap: () {
+                  Navigator.of(context).pop();
+                  _promptForPage();
+                },
+              ),
+              const Divider(),
+              ListTile(
+                leading: const Icon(Icons.note_add_outlined),
+                title: Text('Add a note on page $_currentPage'),
+                onTap: () {
+                  Navigator.of(context).pop();
+                  _addNote();
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.bookmarks_outlined),
+                title: const Text('Bookmarks'),
+                onTap: () {
+                  Navigator.of(context).pop();
+                  context.push('/document/${widget.documentId}/bookmarks');
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.sticky_note_2_outlined),
+                title: const Text('Notes'),
+                onTap: () {
+                  Navigator.of(context).pop();
+                  context.push('/document/${widget.documentId}/notes');
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.highlight_alt_outlined),
+                title: const Text('Highlights'),
+                onTap: () {
+                  Navigator.of(context).pop();
+                  context.push('/document/${widget.documentId}/highlights');
+                },
+              ),
+              const Divider(),
+              SwitchListTile(
+                secondary: const Icon(Icons.auto_stories_outlined),
+                title: const Text('One page at a time'),
+                subtitle: const Text('Instead of a continuous scroll'),
+                value: mode == PageMode.single,
+                onChanged: (single) {
+                  Navigator.of(context).pop();
+                  reading.setPageMode(
+                    widget.documentId,
+                    single ? PageMode.single : PageMode.continuous,
+                  );
+                },
+              ),
+            ],
+          ),
         ),
       ),
     );
