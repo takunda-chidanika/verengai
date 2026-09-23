@@ -64,6 +64,20 @@
                 <data android:mimeType="application/pdf"/>
             </intent-filter>
         </activity>
+        <!--
+            This app handles incoming intents itself, in MainActivity: an ACTION_VIEW on a
+            content:// URI has its bytes copied out while the read grant is still alive, and the
+            resulting path is sent to Dart.
+
+            Left on, Flutter would handle the same intent a second way - taking the URI and feeding
+            it to the router as the initial route, which cannot match it and puts an error page in
+            front of the reader. The intent filters above are unaffected; only the duplicate
+            handling goes.
+        -->
+        <meta-data
+            android:name="flutter_deeplinking_enabled"
+            android:value="false" />
+
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

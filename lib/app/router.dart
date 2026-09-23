@@ -30,6 +30,9 @@ final routerProvider = Provider<GoRouter>((ref) {
     initialLocation: '/home',
     // Lets Android restore the user's place after the process is killed in the background.
     restorationScopeId: 'verengai',
+    // Somewhere to land rather than a developer error page. A location that matches nothing is a
+    // navigation mistake to recover from, not a screen worth rendering.
+    onException: (context, state, router) => router.go('/home'),
     routes: [
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) => _HomeShell(shell: navigationShell),
