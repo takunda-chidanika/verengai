@@ -629,10 +629,11 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with WidgetsBinding
               fit: StackFit.expand,
               children: [
                 _buildViewer(document, settings, gutter, highlights),
-                // Before the chrome, so tapping for controls covers it rather than the two fighting
-                // over the same corner. With the controls hidden - the normal state - it is the only
-                // thing on screen besides the page.
-                const ReadingStatus(),
+                // The ambient readout yields to anything deliberate. Relying on the chrome to cover
+                // it was not enough: those bars are 94% opaque, so the time ghosted through behind
+                // the page slider. The selection toolbar is the other claimant - at a large text
+                // scale its bottom edge reaches down into the same corner.
+                if (!_chromeVisible && !_hasSelection) const ReadingStatus(),
                 ReaderChrome(
                   visible: _chromeVisible,
                   title: document.title,

@@ -52,6 +52,17 @@ class _Section extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+
+    // A fixed aspect ratio pinned each card's height while its text was free to grow, so turning
+    // the system font up pushed the figures off the bottom of the card. Sizing the row from the
+    // text metrics the card actually uses keeps the two-column grid and lets it grow instead.
+    final scaler = MediaQuery.textScalerOf(context);
+    final valueLine = scaler.scale(theme.textTheme.headlineSmall?.fontSize ?? 24) * 1.3;
+    final labelLine = scaler.scale(theme.textTheme.bodySmall?.fontSize ?? 12) * 1.4;
+    // Padding, the icon, the figure, and two lines of label - "Documents completed" wraps once the
+    // font is up, and budgeting for both lines keeps every card the same height.
+    final cardExtent = 28 + 20 + 10 + valueLine + labelLine * 2;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -62,13 +73,15 @@ class _Section extends StatelessWidget {
             style: theme.textTheme.titleMedium?.copyWith(color: theme.colorScheme.primary),
           ),
         ),
-        GridView.count(
-          crossAxisCount: 2,
+        GridView(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
-          childAspectRatio: 1.6,
-          crossAxisSpacing: 12,
-          mainAxisSpacing: 12,
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 2,
+            mainAxisExtent: cardExtent,
+            crossAxisSpacing: 12,
+            mainAxisSpacing: 12,
+          ),
           children: [
             _Stat(
               icon: Icons.schedule,
@@ -126,6 +139,8 @@ class _Stat extends StatelessWidget {
             ),
             Text(
               label,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
               style: theme.textTheme.bodySmall
                   ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
             ),

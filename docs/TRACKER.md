@@ -255,3 +255,53 @@ Copy out of a row of paint.
 
 > **Gate 10** - the reader opens landscape unless a document says otherwise, a document with an
 > outline can be navigated by section, and copying selected text is a single labelled tap.
+
+---
+
+## Phase 11 — Widget layout tests
+
+The app had 168 tests and not one of them rendered a widget, so every overflow reached the device
+before anyone saw it. Landscape becoming the reader's default made this worse: a phone on its side
+has barely 360dp of height, and several screens were built as fixed columns taller than that.
+
+### The harness
+
+- [x] **P11-01** `test/widgets/harness.dart`: renders a widget at six sizes - small and tall
+      portrait, small and wide landscape, and both small sizes at 1.5x text - and fails naming the
+      size that broke. Flutter reports an overflow through `FlutterError` while painting, so the
+      binding already knows; the harness just turns it into a named failure.
+- [x] **P11-02** Fixtures with realistic data: long postgraduate titles, four-figure page numbers,
+      hours rather than minutes. A short fixture passes layouts a real library breaks.
+- [x] **P11-03** Providers overridden with values rather than a live database. `testWidgets` drives
+      a fake clock, so awaiting real drift work inside one deadlocks - the first attempt hung for
+      seven minutes before being killed.
+- [x] **P11-04** The harness unmounts when done, so a widget holding a periodic timer - the reading
+      clock - cancels it in dispose instead of tripping the pending-timer assert.
+
+### Coverage
+
+- [x] **P11-05** Leaf widgets: selection toolbar in both states, reader chrome, page indicator,
+      document list and grid tiles, continue-reading card, empty states, pending screen,
+      progress ring.
+- [x] **P11-06** Sheets and settings: settings screen, reader settings sheet, contents sheet with a
+      deep outline and with none, document actions, move to folder.
+- [x] **P11-07** Screens: home, library as list and grid, folder, search, document details,
+      statistics, history, bookmarks, notes, highlights, about, storage gate.
+- [x] **P11-08** Dialogs: confirm and the text prompt, including that the prompt still returns its
+      trimmed value after the exit animation - the controller-disposal crash, now covered.
+
+### Defects found and fixed
+
+- [x] **P11-09** `EmptyState` overflowed by 36px in landscape at 1.5x text. A centred column cannot
+      shrink; it now centres when there is room and scrolls when there is not.
+- [x] **P11-10** `AboutScreen` overflowed by 32px in landscape - the same defect, same fix.
+- [x] **P11-11** Statistics cards overflowed by 13px at 360dp portrait and 69px at 1.5x text. A
+      fixed `childAspectRatio` pinned each card's height while its text was free to grow; the row
+      extent is now derived from the text metrics the card actually uses, and long labels wrap to
+      two lines.
+- [x] **P11-12** The clock and battery readout ghosted through the chrome's bottom bar, which is 94%
+      opaque rather than solid, and at a large text scale the selection toolbar reached down into
+      the same corner. The readout now yields to both.
+
+> **Gate 11** - every widget renders without overflow at six sizes including landscape and 1.5x
+> text, and the suite fails naming the size rather than leaving it to be noticed on a phone.
