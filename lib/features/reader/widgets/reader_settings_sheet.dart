@@ -112,7 +112,7 @@ class ReaderSettingsSheet extends ConsumerWidget {
                 segments: const [
                   ButtonSegment(
                     value: OrientationLock.auto,
-                    label: Text('Auto'),
+                    label: Text('Default'),
                     icon: Icon(Icons.screen_rotation),
                   ),
                   ButtonSegment(

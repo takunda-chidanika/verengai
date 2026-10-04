@@ -20,6 +20,8 @@ class SettingsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = ref.watch(appThemeModeProvider).value ?? AppThemeMode.system;
     final keepScreenOn = ref.watch(keepScreenOnPreferenceProvider).value ?? true;
+    final orientation =
+        ref.watch(defaultOrientationProvider).value ?? OrientationLock.landscape;
     final storage = ref.watch(storageUsedBytesProvider).value;
     final silence = ref.watch(silenceWhileReadingProvider).value ?? false;
     final hasDndAccess = ref.watch(dndAccessProvider).value ?? false;
@@ -48,6 +50,36 @@ class SettingsScreen extends ConsumerWidget {
 
           const Divider(),
           const _SectionHeading('Reading'),
+          ListTile(
+            title: const Text('Open documents in'),
+            subtitle: const Text('A document can still be set differently on its own.'),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: SegmentedButton<OrientationLock>(
+              segments: const [
+                ButtonSegment(
+                  value: OrientationLock.landscape,
+                  label: Text('Landscape'),
+                  icon: Icon(Icons.stay_current_landscape),
+                ),
+                ButtonSegment(
+                  value: OrientationLock.portrait,
+                  label: Text('Portrait'),
+                  icon: Icon(Icons.stay_current_portrait),
+                ),
+                ButtonSegment(
+                  value: OrientationLock.auto,
+                  label: Text('Auto'),
+                  icon: Icon(Icons.screen_rotation),
+                ),
+              ],
+              selected: {orientation},
+              showSelectedIcon: false,
+              onSelectionChanged: (selection) =>
+                  preferences.setDefaultOrientation(selection.first),
+            ),
+          ),
           SwitchListTile(
             value: keepScreenOn,
             onChanged: preferences.setKeepScreenOn,

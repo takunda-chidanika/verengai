@@ -19,7 +19,7 @@ class ReaderChrome extends StatelessWidget {
     required this.onBack,
     required this.onToggleBookmark,
     required this.onSearch,
-    required this.onSettings,
+    required this.onContents,
     required this.onOverflow,
     required this.onPageSelected,
     this.hasNotesOnPage = false,
@@ -36,7 +36,7 @@ class ReaderChrome extends StatelessWidget {
   final VoidCallback onBack;
   final VoidCallback onToggleBookmark;
   final VoidCallback onSearch;
-  final VoidCallback onSettings;
+  final VoidCallback onContents;
   final VoidCallback onOverflow;
   final ValueChanged<int> onPageSelected;
   final VoidCallback? onTapIndicator;
@@ -92,9 +92,9 @@ class ReaderChrome extends StatelessWidget {
                         onPressed: onSearch,
                       ),
                       IconButton(
-                        icon: const Icon(Icons.tune),
-                        tooltip: 'Reading settings',
-                        onPressed: onSettings,
+                        icon: const Icon(Icons.toc),
+                        tooltip: 'Contents and bookmarks',
+                        onPressed: onContents,
                       ),
                       IconButton(
                         icon: const Icon(Icons.more_vert),

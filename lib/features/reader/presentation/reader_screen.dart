@@ -26,7 +26,9 @@ import 'package:verengai/features/reader/providers/reader_providers.dart';
 import 'package:verengai/features/reader/widgets/highlight_painter.dart';
 import 'package:verengai/features/reader/widgets/page_layouts.dart';
 import 'package:verengai/features/reader/widgets/reader_clamp.dart';
+import 'package:verengai/features/reader/widgets/contents_sheet.dart';
 import 'package:verengai/features/reader/widgets/reader_chrome.dart';
+import 'package:verengai/features/reader/widgets/reader_orientation.dart';
 import 'package:verengai/features/reader/widgets/reader_settings_sheet.dart';
 import 'package:verengai/features/reader/widgets/reading_status.dart';
 import 'package:verengai/features/reader/widgets/search_panel.dart';
@@ -54,6 +56,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with WidgetsBinding
   ReadingStateRecorder? _recorder;
   ReadingSessionTracker? _tracker;
   PdfTextSearcher? _searcher;
+
+  /// Null until the outline has loaded; empty when the PDF simply has none.
+  List<PdfOutlineNode>? _outline;
   bool _searchOpen = false;
   bool _hasSelection = false;
   Timer? _chromeTimer;
@@ -153,6 +158,17 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with WidgetsBinding
     }
 
     _searcher ??= PdfTextSearcher(controller);
+
+    // The table of contents, where the document carries one. Loaded once per open; a PDF without an
+    // outline returns an empty list rather than failing.
+    unawaited(
+      document.loadOutline().then((outline) {
+        if (mounted) setState(() => _outline = outline);
+      }).onError<Object>((_, _) {
+        // A damaged or unusual outline should cost the contents tab, not the whole reader.
+        if (mounted) setState(() => _outline = const <PdfOutlineNode>[]);
+      }),
+    );
 
     final tracker = _tracker ??= ReadingSessionTracker(
       repository: ref.read(sessionRepositoryProvider),
@@ -408,6 +424,20 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with WidgetsBinding
     if (mounted) _scheduleHide();
   }
 
+  /// The document's own contents, and the reader's bookmarks, in one place.
+  Future<void> _showContents() async {
+    _chromeTimer?.cancel();
+    await ContentsSheet.show(
+      context,
+      documentId: widget.documentId,
+      outline: _outline,
+      currentPage: _currentPage,
+      onGoToDest: (dest) => _controller.goToDest(dest),
+      onGoToPage: _goToPage,
+    );
+    if (mounted) _scheduleHide();
+  }
+
   Future<void> _showOverflow(DocumentSetting? settings) async {
     _chromeTimer?.cancel();
     final reading = ref.read(readingStateRepositoryProvider);
@@ -450,19 +480,19 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with WidgetsBinding
               ),
               const Divider(),
               ListTile(
+                leading: const Icon(Icons.tune),
+                title: const Text('Reading settings'),
+                onTap: () {
+                  Navigator.of(context).pop();
+                  ReaderSettingsSheet.show(context, widget.documentId);
+                },
+              ),
+              ListTile(
                 leading: const Icon(Icons.note_add_outlined),
                 title: Text('Add a note on page $_currentPage'),
                 onTap: () {
                   Navigator.of(context).pop();
                   _addNote();
-                },
-              ),
-              ListTile(
-                leading: const Icon(Icons.bookmarks_outlined),
-                title: const Text('Bookmarks'),
-                onTap: () {
-                  Navigator.of(context).pop();
-                  context.push('/document/${widget.documentId}/bookmarks');
                 },
               ),
               ListTile(
@@ -523,17 +553,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with WidgetsBinding
   void _applyOrientation(OrientationLock lock) {
     if (lock == _appliedOrientation) return;
     _appliedOrientation = lock;
-    SystemChrome.setPreferredOrientations(switch (lock) {
-      OrientationLock.auto => DeviceOrientation.values,
-      OrientationLock.portrait => const [
-          DeviceOrientation.portraitUp,
-          DeviceOrientation.portraitDown,
-        ],
-      OrientationLock.landscape => const [
-          DeviceOrientation.landscapeLeft,
-          DeviceOrientation.landscapeRight,
-        ],
-    });
+    SystemChrome.setPreferredOrientations(orientationsFor(lock));
   }
 
   // --- build -----------------------------------------------------------------------------------
@@ -557,7 +577,14 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with WidgetsBinding
     final highlights = ref.watch(documentHighlightsProvider(widget.documentId)).value
         ?? const <Highlight>[];
 
-    _applyOrientation(settings?.orientation ?? OrientationLock.auto);
+    // A document set to auto follows the app default, which is what makes one preference turn the
+    // whole library landscape while a single document can still be pinned the other way.
+    _applyOrientation(
+      resolveOrientation(
+        document: settings?.orientation ?? OrientationLock.auto,
+        appDefault: ref.watch(defaultOrientationProvider).value ?? OrientationLock.landscape,
+      ),
+    );
     _applyBrightness(settings?.brightness);
 
     // The reader carries its own theme regardless of the app's, because the page is the subject and
@@ -622,7 +649,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with WidgetsBinding
                       _chromeVisible = false;
                     });
                   },
-                  onSettings: () => ReaderSettingsSheet.show(context, widget.documentId),
+                  onContents: _showContents,
                   onOverflow: () => _showOverflow(settings),
                   onPageSelected: _goToPage,
                   onTapIndicator: _promptForPage,

@@ -18,6 +18,11 @@ final librarySortPreferenceProvider = StreamProvider<LibrarySort>(
   (ref) => ref.watch(preferenceRepositoryProvider).watchLibrarySort(),
 );
 
+/// Which way the reader opens, unless a document overrides it.
+final defaultOrientationProvider = StreamProvider<OrientationLock>(
+  (ref) => ref.watch(preferenceRepositoryProvider).watchDefaultOrientation(),
+);
+
 final keepScreenOnPreferenceProvider = StreamProvider<bool>(
   (ref) => ref.watch(preferenceRepositoryProvider).watchKeepScreenOn(),
 );

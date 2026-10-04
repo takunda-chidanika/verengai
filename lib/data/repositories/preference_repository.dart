@@ -11,6 +11,7 @@ class PreferenceRepository {
   static const _libraryView = 'library_view';
   static const _librarySort = 'library_sort';
   static const _keepScreenOn = 'keep_screen_on';
+  static const _defaultOrientation = 'default_orientation';
   static const _silenceWhileReading = 'silence_while_reading';
 
   // Written before the interruption filter is touched and cleared once it is put back. If the app
@@ -44,6 +45,24 @@ class PreferenceRepository {
 
   Future<void> setKeepScreenOn(bool value) =>
       _db.preferenceDao.write(_keepScreenOn, value.toString());
+
+  /// Which way the reader opens, unless a document says otherwise.
+  ///
+  /// Landscape by default. A document whose own setting is [OrientationLock.auto] follows this;
+  /// one set to portrait or landscape ignores it.
+  Stream<OrientationLock> watchDefaultOrientation() => _db.preferenceDao
+      .watch(_defaultOrientation)
+      .map((v) => _parse(OrientationLock.values, v) ?? OrientationLock.landscape);
+
+  Future<OrientationLock> defaultOrientation() async =>
+      _parse(
+        OrientationLock.values,
+        await _db.preferenceDao.read(_defaultOrientation),
+      ) ??
+      OrientationLock.landscape;
+
+  Future<void> setDefaultOrientation(OrientationLock lock) =>
+      _db.preferenceDao.write(_defaultOrientation, lock.name);
 
   /// Whether to silence notifications while a document is open.
   ///

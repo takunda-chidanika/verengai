@@ -211,3 +211,47 @@ Silencing notifications while reading, which BRD §29 implies but the original s
 
 > **Gate 9** - notifications are suppressed only while a document is open, alarms are never
 > suppressed, and no crash or force-stop can leave the filter changed.
+
+---
+
+## Phase 10 — Landscape, contents, simpler selection
+
+Three changes asked for after reading on the device: the reader should open landscape, a document's
+own table of contents should be reachable, and selecting text to copy it should not mean picking
+Copy out of a row of paint.
+
+### Landscape by default
+
+- [x] **P10-01** `defaultOrientation` preference, landscape. Rides on the existing key/value
+      `Preferences` table, so no schema change and no migration.
+- [x] **P10-02** `reader_orientation.dart`: `resolveOrientation` and `orientationsFor`, both pure.
+      A document set to `auto` follows the app default; portrait or landscape overrides it.
+- [x] **P10-03** Reader wiring, replacing the inline orientation switch.
+- [x] **P10-04** Settings: the three-way control, with the note that a document can differ.
+- [x] **P10-05** Reader sheet: `Auto` relabelled `Default`, since that is now what it means.
+- [ ] **P10-06** Device check: open a document and confirm landscape; switch the app default and
+      confirm it follows; pin one document to portrait and confirm it wins.
+
+### Table of contents
+
+- [x] **P10-07** `outline_tree.dart`: `flattenOutline` with depth and expansion, and
+      `currentOutlineIndex`. Pure, and tested against the real `PdfOutlineNode` type.
+- [x] **P10-08** `contents_sheet.dart`: Contents and Bookmarks as two tabs, since both answer the
+      same question. Indented tree, expandable below depth 1, current entry marked and scrolled to.
+- [x] **P10-09** Outline loaded once per open in `_onViewerReady`; a failure costs the tab, not the
+      reader.
+- [x] **P10-10** Chrome: Contents icon added, Reading settings moved into the overflow sheet to
+      keep five icons. Bookmarks dropped from the overflow, now that the sheet holds them.
+- [x] **P10-11** Honest empty state for the many PDFs with no outline, pointing at search.
+- [ ] **P10-12** Device check: a textbook with an outline jumps to a chapter; a scanned paper shows
+      the empty state; the sheet opens at the current chapter in a long contents.
+
+### Simpler selection
+
+- [x] **P10-13** Toolbar cut from seven controls to three: Copy labelled and first, Highlight in one
+      colour, dismiss. Palette and underline behind a long-press, so FR-018 still holds.
+- [ ] **P10-14** Device check: select text, confirm Copy is one tap and the clipboard carries it;
+      long-press Highlight and confirm the colours and underline still work.
+
+> **Gate 10** - the reader opens landscape unless a document says otherwise, a document with an
+> outline can be navigated by section, and copying selected text is a single labelled tap.
