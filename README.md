@@ -44,6 +44,12 @@ copy `android/key.properties.example` to `android/key.properties` and point it a
 file and the keystore are gitignored and must stay that way - losing the keystore means never being
 able to update an installed copy again.
 
+`tool/build_apk.sh` runs the release build and keeps a copy named after the `version:` in
+`pubspec.yaml`, such as `dist/verengai-1.0.0-build1.apk`, so earlier builds are not overwritten.
+Extra flags pass through to `flutter build apk`; `--split-per-abi` gives one APK per ABI. Bump the
+version before each release. Android refuses to update an installed copy unless the build number
+goes up.
+
 ## Design notes
 
 Three decisions explain most of the codebase.
