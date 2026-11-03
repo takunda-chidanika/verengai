@@ -28,6 +28,7 @@ import 'package:verengai/features/reader/widgets/page_layouts.dart';
 import 'package:verengai/features/reader/widgets/reader_clamp.dart';
 import 'package:verengai/features/reader/widgets/contents_sheet.dart';
 import 'package:verengai/features/reader/widgets/reader_chrome.dart';
+import 'package:verengai/features/reader/widgets/remove_highlight_sheet.dart';
 import 'package:verengai/features/reader/widgets/reader_orientation.dart';
 import 'package:verengai/features/reader/widgets/reader_settings_sheet.dart';
 import 'package:verengai/features/reader/widgets/reading_status.dart';
@@ -367,13 +368,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with WidgetsBinding
     if (match.isEmpty || !mounted) return;
 
     final highlight = match.first;
-    final remove = await confirm(
-      context,
-      title: 'Remove this highlight?',
-      message: highlight.selectedText,
-      confirmLabel: 'Remove',
-      destructive: true,
-    );
+    final remove = await confirmRemoveHighlight(context, highlight);
     if (remove) {
       await ref.read(annotationRepositoryProvider).deleteHighlight(highlight.id);
     }

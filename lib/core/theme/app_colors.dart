@@ -56,11 +56,19 @@ abstract final class AppColors {
   static const highlightGreen = Color(0xFFA7E8A0);
   static const highlightBlue = Color(0xFF9FD3FF);
   static const highlightPink = Color(0xFFFFB3D1);
+  static const highlightOrange = Color(0xFFFFC078);
+  static const highlightRed = Color(0xFFFF8A80);
+  static const highlightPurple = Color(0xFFC9B0FF);
+  static const highlightTeal = Color(0xFF80DED0);
 
   static const highlightPalette = <Color>[
     highlightYellow,
     highlightGreen,
     highlightBlue,
     highlightPink,
+    highlightOrange,
+    highlightRed,
+    highlightPurple,
+    highlightTeal,
   ];
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:verengai/core/theme/app_colors.dart';
 import 'package:verengai/core/widgets/empty_state.dart';
 import 'package:verengai/core/widgets/pending_screen.dart';
 import 'package:verengai/core/widgets/progress_ring.dart';
@@ -10,6 +11,7 @@ import 'package:verengai/features/library/widgets/document_grid_tile.dart';
 import 'package:verengai/features/library/widgets/document_list_tile.dart';
 import 'package:verengai/features/reader/widgets/page_indicator.dart';
 import 'package:verengai/features/reader/widgets/reader_chrome.dart';
+import 'package:verengai/features/reader/widgets/remove_highlight_sheet.dart';
 import 'package:verengai/features/reader/widgets/selection_toolbar.dart';
 
 import 'harness.dart';
@@ -29,18 +31,19 @@ void main() {
       );
     });
 
-    testWidgets('the palette fits once opened', (tester) async {
-      // Four swatches, a divider and underline is the widest the bar ever gets. Mounted here
+    testWidgets('the palette fits once opened, and every colour can be reached', (tester) async {
+      // Eight swatches, a divider and underline is the widest the bar ever gets. Mounted here
       // rather than through the harness, which unmounts when it is done measuring.
       addTearDown(tester.view.reset);
       tester.view.physicalSize = const Size(360, 640);
       tester.view.devicePixelRatio = 1.0;
 
+      Color? chosen;
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
             body: SelectionToolbar(
-              onHighlight: (_, _) {},
+              onHighlight: (colour, _) => chosen = colour,
               onCopy: () {},
               onDismiss: () {},
             ),
@@ -52,9 +55,97 @@ void main() {
       await tester.pump(const Duration(milliseconds: 350));
 
       expect(tester.takeException(), isNull, reason: 'the palette overflowed the bar');
+      for (final name in ['Yellow', 'Green', 'Blue', 'Pink', 'Orange', 'Red', 'Purple', 'Teal']) {
+        expect(find.byTooltip('Highlight in $name'), findsOneWidget, reason: '$name is missing');
+      }
+
+      // The last swatch starts off the edge of a narrow screen; it must scroll into reach.
+      final teal = find.byTooltip('Highlight in Teal');
+      await tester.scrollUntilVisible(teal, 40, scrollable: find.byType(Scrollable).last);
+      await tester.tap(teal);
+      expect(chosen, AppColors.highlightTeal);
       expect(find.byIcon(Icons.format_underlined), findsOneWidget,
           reason: 'underline should be reachable from the palette');
       expect(find.text('Copy'), findsNothing, reason: 'the palette replaces the usual controls');
+    });
+
+    // It sits over the text being selected, so it must stay a short strip at the bottom. A bare
+    // VerticalDivider once stretched it most of the way up the screen without overflowing, which
+    // the tests above could not see.
+    for (final size in const [Size(360, 640), Size(640, 360)]) {
+      testWidgets('stays short and at the bottom at ${size.width.toInt()}x${size.height.toInt()}',
+          (tester) async {
+        addTearDown(tester.view.reset);
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1.0;
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: SelectionToolbar(
+                onHighlight: (_, _) {},
+                onCopy: () {},
+                onDismiss: () {},
+              ),
+            ),
+          ),
+        );
+
+        void expectShortAndLow(String state) {
+          final bar = tester.getRect(
+            find
+                .descendant(of: find.byType(SelectionToolbar), matching: find.byType(Material))
+                .first,
+          );
+          expect(bar.height, lessThan(64), reason: 'the $state bar grew tall');
+          expect(size.height - bar.bottom, lessThan(24), reason: 'the $state bar left the bottom');
+        }
+
+        expectShortAndLow('usual');
+
+        await tester.longPress(find.byIcon(Icons.border_color_outlined));
+        await tester.pump(const Duration(milliseconds: 350));
+        expectShortAndLow('palette');
+      });
+    }
+  });
+
+  group('remove highlight strip', () {
+    testWidgets('a long passage stays two lines and both buttons fit', (tester) async {
+      await expectLaysOut(
+        tester,
+        () => Scaffold(
+          body: Align(
+            alignment: Alignment.bottomCenter,
+            child: RemoveHighlightStrip(
+              text: 'A highlighted passage that runs on well past what two lines can hold. ' * 12,
+              colour: Colors.yellow,
+              onRemove: () {},
+              onCancel: () {},
+            ),
+          ),
+        ),
+      );
+    });
+
+    testWidgets('clips the passage rather than showing all of it', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: RemoveHighlightStrip(
+              text: 'word ' * 400,
+              colour: Colors.yellow,
+              onRemove: () {},
+              onCancel: () {},
+            ),
+          ),
+        ),
+      );
+
+      final text = tester.widget<Text>(find.textContaining('word'));
+      expect(text.maxLines, 2);
+      expect(find.text('Cancel'), findsOneWidget);
+      expect(find.text('Remove highlight'), findsOneWidget);
     });
   });
 
