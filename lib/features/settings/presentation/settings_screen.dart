@@ -12,6 +12,7 @@ import 'package:verengai/data/files/library_storage.dart';
 import 'package:verengai/data/providers.dart';
 import 'package:verengai/domain/models/enums.dart';
 import 'package:verengai/features/settings/providers/settings_providers.dart';
+import 'package:verengai/features/settings/widgets/night_strength_slider.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -47,6 +48,7 @@ class SettingsScreen extends ConsumerWidget {
               ],
             ),
           ),
+          if (theme == AppThemeMode.night) const NightStrengthSlider(),
 
           const Divider(),
           const _SectionHeading('Reading'),
@@ -253,6 +255,7 @@ class SettingsScreen extends ConsumerWidget {
         AppThemeMode.light => 'Light',
         AppThemeMode.dark => 'Dark',
         AppThemeMode.sepia => 'Sepia',
+        AppThemeMode.night => 'Night - warm and dim',
       };
 }
 

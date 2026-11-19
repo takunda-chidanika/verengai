@@ -13,6 +13,22 @@ abstract final class AppTheme {
         ReaderThemeMode.light => _light,
         ReaderThemeMode.dark => _dark,
         ReaderThemeMode.sepia => _sepia,
+        // Night darkens the page, not the interface: the bars and sheets around it are the dark
+        // ones, so nothing bright sits beside a dimmed page.
+        ReaderThemeMode.night => _dark,
+      };
+
+  /// The reading theme the app-wide [preference] stands for.
+  ///
+  /// Shared by the app shell and the reader, so a document left on "App" reads in whatever the
+  /// app is set to rather than always light.
+  static ReaderThemeMode resolve(AppThemeMode preference, {required bool systemIsDark}) =>
+      switch (preference) {
+        AppThemeMode.light => ReaderThemeMode.light,
+        AppThemeMode.dark => ReaderThemeMode.dark,
+        AppThemeMode.sepia => ReaderThemeMode.sepia,
+        AppThemeMode.night => ReaderThemeMode.night,
+        AppThemeMode.system => systemIsDark ? ReaderThemeMode.dark : ReaderThemeMode.light,
       };
 
   static final _light = _build(
@@ -148,5 +164,6 @@ abstract final class AppTheme {
         ReaderThemeMode.light => AppColors.lightReaderGutter,
         ReaderThemeMode.dark => AppColors.darkReaderGutter,
         ReaderThemeMode.sepia => AppColors.sepiaReaderGutter,
+        ReaderThemeMode.night => AppColors.nightReaderGutter,
       };
 }

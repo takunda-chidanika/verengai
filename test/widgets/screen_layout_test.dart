@@ -47,6 +47,26 @@ void main() {
         ),
       );
     });
+
+    testWidgets('fits the night strength slider under the theme list', (tester) async {
+      await expectLaysOut(
+        tester,
+        SettingsScreen.new,
+        scope: (child) => ProviderScope(
+          overrides: [
+            appThemeModeProvider.overrideWith((ref) => Stream.value(AppThemeMode.night)),
+            nightStrengthProvider.overrideWith((ref) => Stream.value(0.8)),
+            keepScreenOnPreferenceProvider.overrideWith((ref) => Stream.value(true)),
+            defaultOrientationProvider
+                .overrideWith((ref) => Stream.value(OrientationLock.landscape)),
+            storageUsedBytesProvider.overrideWith((ref) => Future.value(3_221_225_472)),
+            silenceWhileReadingProvider.overrideWith((ref) => Stream.value(true)),
+            dndAccessProvider.overrideWith((ref) => Future.value(false)),
+          ],
+          child: child,
+        ),
+      );
+    });
   });
 
   group('reader settings sheet', () {
@@ -77,6 +97,81 @@ void main() {
           child: child,
         ),
       );
+    });
+
+    // Five theme chips and the strength slider are the most the sheet ever shows at once.
+    testWidgets('fits five theme choices and the night strength slider', (tester) async {
+      await expectLaysOut(
+        tester,
+        () => const Scaffold(body: ReaderSettingsSheet(documentId: documentId)),
+        scope: (child) => ProviderScope(
+          overrides: [
+            nightStrengthProvider.overrideWith((ref) => Stream.value(0.3)),
+            readerSettingsProvider(documentId).overrideWith(
+              (ref) => Stream.value(
+                DocumentSetting(
+                  documentId: documentId,
+                  zoomRelative: 1.0,
+                  pageOffsetX: 0,
+                  pageOffsetY: 0,
+                  pageMode: PageMode.continuous,
+                  readingDirection: ReadingDirection.vertical,
+                  theme: ReaderThemeMode.night,
+                  invertPages: true,
+                  brightness: 0.6,
+                  orientation: OrientationLock.auto,
+                  updatedAt: now,
+                ),
+              ),
+            ),
+          ],
+          child: child,
+        ),
+      );
+    });
+
+    testWidgets('offers night strength only when the page is in night', (tester) async {
+      Future<void> pumpWith(ReaderThemeMode theme) => tester.pumpWidget(
+            ProviderScope(
+              overrides: [
+                nightStrengthProvider.overrideWith((ref) => Stream.value(0.5)),
+                readerSettingsProvider(documentId).overrideWith(
+                  (ref) => Stream.value(
+                    DocumentSetting(
+                      documentId: documentId,
+                      zoomRelative: 1.0,
+                      pageOffsetX: 0,
+                      pageOffsetY: 0,
+                      pageMode: PageMode.continuous,
+                      readingDirection: ReadingDirection.vertical,
+                      theme: theme,
+                      invertPages: true,
+                      orientation: OrientationLock.auto,
+                      updatedAt: now,
+                    ),
+                  ),
+                ),
+              ],
+              child: const MaterialApp(
+                home: Scaffold(body: ReaderSettingsSheet(documentId: documentId)),
+              ),
+            ),
+          );
+
+      await pumpWith(ReaderThemeMode.night);
+      await tester.pump();
+      expect(find.text('Night strength'), findsOneWidget);
+      expect(find.widgetWithText(ChoiceChip, 'Night'), findsOneWidget);
+
+      // A ProviderScope keeps the overrides it was first built with, so start a fresh one.
+      await tester.pumpWidget(const SizedBox());
+      await pumpWith(ReaderThemeMode.sepia);
+      await tester.pump();
+      expect(find.text('Night strength'), findsNothing);
+
+      // Unmount, so the auto-disposing providers' timers run out before the test ends.
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(seconds: 1));
     });
   });
 

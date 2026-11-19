@@ -73,13 +73,7 @@ class _VerengaiAppState extends ConsumerState<VerengaiApp> with WidgetsBindingOb
     final systemIsDark =
         PlatformDispatcher.instance.platformBrightness == Brightness.dark;
 
-    final mode = switch (preference) {
-      AppThemeMode.light => ReaderThemeMode.light,
-      AppThemeMode.dark => ReaderThemeMode.dark,
-      AppThemeMode.sepia => ReaderThemeMode.sepia,
-      AppThemeMode.system =>
-        systemIsDark ? ReaderThemeMode.dark : ReaderThemeMode.light,
-    };
+    final mode = AppTheme.resolve(preference, systemIsDark: systemIsDark);
 
     final router = ref.watch(routerProvider);
 

@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:verengai/core/theme/app_theme.dart';
 import 'package:verengai/data/providers.dart';
 import 'package:verengai/domain/models/enums.dart';
 import 'package:verengai/features/reader/providers/reader_providers.dart';
+import 'package:verengai/features/settings/providers/settings_providers.dart';
+import 'package:verengai/features/settings/widgets/night_strength_slider.dart';
 
 /// Per-document reading preferences.
 ///
@@ -35,6 +38,13 @@ class ReaderSettingsSheet extends ConsumerWidget {
     final invert = settings?.invertPages ?? true;
     final brightness = settings?.brightness;
 
+    // "App" can land on night too, and then the strength slider is just as relevant.
+    final effectiveTheme = readerTheme ??
+        AppTheme.resolve(
+          ref.watch(appThemeModeProvider).value ?? AppThemeMode.system,
+          systemIsDark: MediaQuery.platformBrightnessOf(context) == Brightness.dark,
+        );
+
     return SafeArea(
       child: SingleChildScrollView(
         child: Column(
@@ -42,28 +52,25 @@ class ReaderSettingsSheet extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _Heading('Reading theme', theme),
+            // Chips rather than a segmented button: five options do not fit one row on a narrow
+            // phone at a large text size, and chips wrap where segments would overflow.
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: SegmentedButton<String>(
-                segments: const [
-                  ButtonSegment(value: 'app', label: Text('App')),
-                  ButtonSegment(value: 'light', label: Text('Light')),
-                  ButtonSegment(value: 'dark', label: Text('Dark')),
-                  ButtonSegment(value: 'sepia', label: Text('Sepia')),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                children: [
+                  for (final choice in <ReaderThemeMode?>[null, ...ReaderThemeMode.values])
+                    ChoiceChip(
+                      label: Text(choice?.label ?? 'App'),
+                      selected: readerTheme == choice,
+                      showCheckmark: false,
+                      onSelected: (_) => reading.setTheme(documentId, choice),
+                    ),
                 ],
-                selected: {readerTheme?.name ?? 'app'},
-                showSelectedIcon: false,
-                onSelectionChanged: (selection) {
-                  final choice = selection.first;
-                  reading.setTheme(
-                    documentId,
-                    choice == 'app'
-                        ? null
-                        : ReaderThemeMode.values.firstWhere((m) => m.name == choice),
-                  );
-                },
               ),
             ),
+            if (effectiveTheme == ReaderThemeMode.night) const NightStrengthSlider(),
             if (readerTheme == ReaderThemeMode.dark)
               SwitchListTile(
                 value: invert,

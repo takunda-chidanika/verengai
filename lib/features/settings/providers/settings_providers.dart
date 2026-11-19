@@ -23,6 +23,10 @@ final defaultOrientationProvider = StreamProvider<OrientationLock>(
   (ref) => ref.watch(preferenceRepositoryProvider).watchDefaultOrientation(),
 );
 
+final nightStrengthProvider = StreamProvider<double>(
+  (ref) => ref.watch(preferenceRepositoryProvider).watchNightStrength(),
+);
+
 final keepScreenOnPreferenceProvider = StreamProvider<bool>(
   (ref) => ref.watch(preferenceRepositoryProvider).watchKeepScreenOn(),
 );

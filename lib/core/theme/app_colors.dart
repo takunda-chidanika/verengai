@@ -51,6 +51,10 @@ abstract final class AppColors {
   static const sepiaError = Color(0xFF9C3A2E);
   static const sepiaReaderGutter = Color(0xFFE6DCC3);
 
+  // Night - the reader's warm, dimmed page. The surround stays a deep warm brown so no bright
+  // gutter shows between pages in a dark room.
+  static const nightReaderGutter = Color(0xFF2A2119);
+
   /// Highlighter colours offered in the reader's selection toolbar.
   static const highlightYellow = Color(0xFFFFE066);
   static const highlightGreen = Color(0xFFA7E8A0);

@@ -16,6 +16,7 @@ import 'package:verengai/core/utils/pdf_geometry.dart';
 import 'package:verengai/core/widgets/confirm_dialog.dart';
 import 'package:verengai/data/db/app_database.dart';
 import 'package:verengai/data/providers.dart';
+import 'package:verengai/data/repositories/preference_repository.dart';
 import 'package:verengai/domain/models/enums.dart';
 import 'package:verengai/domain/services/reading_session_tracker.dart';
 import 'package:verengai/domain/services/reading_state_recorder.dart';
@@ -582,9 +583,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with WidgetsBinding
     );
     _applyBrightness(settings?.brightness);
 
-    // The reader carries its own theme regardless of the app's, because the page is the subject and
-    // the surround should stay out of the way.
-    final readerTheme = settings?.theme ?? ReaderThemeMode.light;
+    // The reader carries its own theme, because the page is the subject and the surround should
+    // stay out of the way. A document left on "App" follows the app-wide theme.
+    final readerTheme = _readerTheme(settings);
     final gutter = AppTheme.readerGutter(readerTheme);
 
     return Theme(
@@ -682,7 +683,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with WidgetsBinding
     List<Highlight> highlights,
   ) {
     final mode = settings?.pageMode ?? PageMode.continuous;
-    final readerTheme = settings?.theme ?? ReaderThemeMode.light;
+    final readerTheme = _readerTheme(settings);
 
     // The page is held back until the saved position has been applied. Without this the reader
     // sees page 1 for a frame before being thrown to page 47, which reads as a glitch even though
@@ -693,6 +694,8 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with WidgetsBinding
       child: ReaderTheme.apply(
         mode: readerTheme,
         invertPages: settings?.invertPages ?? true,
+        nightStrength:
+            ref.watch(nightStrengthProvider).value ?? PreferenceRepository.defaultNightStrength,
         child: _viewer(document, mode, gutter, settings, highlights),
       ),
     );
@@ -759,7 +762,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with WidgetsBinding
         pagePaintCallbacks: [
           buildHighlightPainter(
             byPage: groupByPage(highlights),
-            themeMode: settings?.theme ?? ReaderThemeMode.light,
+            themeMode: _readerTheme(settings),
             invertPages: settings?.invertPages ?? true,
           ),
           if (searcher != null) searcher.pageTextMatchPaintCallback,
@@ -774,6 +777,14 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with WidgetsBinding
       ),
     );
   }
+
+  /// The theme this document reads in: its own choice, or the app-wide one when it has none.
+  ReaderThemeMode _readerTheme(DocumentSetting? settings) =>
+      settings?.theme ??
+      AppTheme.resolve(
+        ref.watch(appThemeModeProvider).value ?? AppThemeMode.system,
+        systemIsDark: MediaQuery.platformBrightnessOf(context) == Brightness.dark,
+      );
 
   /// Prompts for a password when the PDF is encrypted.
   ///

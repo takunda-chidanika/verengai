@@ -24,10 +24,10 @@ enum ReadingDirection { vertical, horizontal }
 
 /// The reading theme. Applied as a screen-space filter over the rendered page - Verengai never
 /// modifies the source PDF.
-enum ReaderThemeMode { light, dark, sepia }
+enum ReaderThemeMode { light, dark, sepia, night }
 
 /// The app-level theme, which additionally may follow the system setting.
-enum AppThemeMode { system, light, dark, sepia }
+enum AppThemeMode { system, light, dark, sepia, night }
 
 /// Whether the reader pins the screen orientation.
 enum OrientationLock { auto, portrait, landscape }
@@ -77,6 +77,7 @@ extension ReaderThemeModeLabel on ReaderThemeMode {
         ReaderThemeMode.light => 'Light',
         ReaderThemeMode.dark => 'Dark',
         ReaderThemeMode.sepia => 'Sepia',
+        ReaderThemeMode.night => 'Night',
       };
 }
 

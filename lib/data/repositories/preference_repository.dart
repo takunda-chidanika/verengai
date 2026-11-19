@@ -13,6 +13,7 @@ class PreferenceRepository {
   static const _keepScreenOn = 'keep_screen_on';
   static const _defaultOrientation = 'default_orientation';
   static const _silenceWhileReading = 'silence_while_reading';
+  static const _nightStrength = 'night_strength';
 
   // Written before the interruption filter is touched and cleared once it is put back. If the app
   // dies in between, these are what tell the next launch that the phone was left silenced.
@@ -63,6 +64,19 @@ class PreferenceRepository {
 
   Future<void> setDefaultOrientation(OrientationLock lock) =>
       _db.preferenceDao.write(_defaultOrientation, lock.name);
+
+  /// How deep the night theme's wash goes, from 0 (gently warm) to 1 (deep amber and dim).
+  ///
+  /// One setting for every document: how warm a dark room needs the page is about the reader and
+  /// the room, not the book. The theme itself is still chosen per document.
+  Stream<double> watchNightStrength() => _db.preferenceDao
+      .watch(_nightStrength)
+      .map((v) => (double.tryParse(v ?? '') ?? defaultNightStrength).clamp(0.0, 1.0));
+
+  Future<void> setNightStrength(double value) =>
+      _db.preferenceDao.write(_nightStrength, value.clamp(0.0, 1.0).toString());
+
+  static const defaultNightStrength = 0.5;
 
   /// Whether to silence notifications while a document is open.
   ///

@@ -27,13 +27,25 @@ abstract final class ReaderTheme {
   /// A plain dim for documents where inverting would ruin the images.
   static const _dimWash = Color(0xFF999999);
 
+  /// The night theme's range: a soft warm page at strength 0, deep amber at 1. Night is the dark
+  /// room without the inversion - text stays dark on a dimmed page, so nothing flips and figures
+  /// keep their colours. The deep end is held where black text still clears 4.5:1 contrast.
+  static const nightWarm = Color(0xFFF0D2A0);
+  static const nightDeep = Color(0xFF9E7848);
+
+  /// The night wash at [strength], from 0 (warm) to 1 (deep).
+  static Color nightWash(double strength) =>
+      Color.lerp(nightWarm, nightDeep, strength.clamp(0.0, 1.0))!;
+
   /// Wraps [child] in the filters for [mode].
   ///
   /// [invertPages] only applies to the dark theme. Inversion is right for text but wrong for a
   /// scanned plate or a colour figure, so an image-heavy document can fall back to dimming.
+  /// [nightStrength] only applies to the night theme.
   static Widget apply({
     required ReaderThemeMode mode,
     required bool invertPages,
+    double nightStrength = 0.5,
     required Widget child,
   }) {
     switch (mode) {
@@ -43,6 +55,12 @@ abstract final class ReaderTheme {
       case ReaderThemeMode.sepia:
         return ColorFiltered(
           colorFilter: const ColorFilter.mode(_sepiaWash, BlendMode.multiply),
+          child: child,
+        );
+
+      case ReaderThemeMode.night:
+        return ColorFiltered(
+          colorFilter: ColorFilter.mode(nightWash(nightStrength), BlendMode.multiply),
           child: child,
         );
 
