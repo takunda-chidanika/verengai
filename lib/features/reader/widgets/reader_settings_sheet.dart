@@ -105,10 +105,10 @@ class ReaderSettingsSheet extends ConsumerWidget {
                     ),
                   ),
                   TextButton(
-                    // Null hands control back to the system rather than pinning a value, which
-                    // matters outdoors where automatic brightness is doing something useful.
+                    // Null drops this document's own level for the phone's, which the app holds
+                    // steady - auto-brightness stays off while Verengai is open.
                     onPressed: () => reading.setBrightness(documentId, null),
-                    child: const Text('System'),
+                    child: const Text('Phone'),
                   ),
                 ],
               ),

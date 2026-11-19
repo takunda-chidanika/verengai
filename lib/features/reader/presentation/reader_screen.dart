@@ -6,7 +6,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:pdfrx/pdfrx.dart';
-import 'package:screen_brightness/screen_brightness.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
 import 'package:verengai/core/constants.dart';
@@ -97,8 +96,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with WidgetsBinding
     unawaited(ref.read(focusModeProvider).release());
     // Detached and flushed before the widget goes, so an ordinary back press still saves.
     unawaited(_recorder?.dispose());
+    // Back to the app's held level, not to the phone - that would switch auto-brightness back on.
     if (_appliedBrightness != null) {
-      unawaited(ScreenBrightness.instance.resetApplicationScreenBrightness());
+      unawaited(ref.read(brightnessHoldProvider).setOverride(null));
     }
     WakelockPlus.disable();
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
@@ -531,17 +531,12 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with WidgetsBinding
 
   /// Applies the document's brightness preference.
   ///
-  /// A null value means "leave the system alone", which is not the same as a brightness of zero -
-  /// automatic brightness is doing something useful outdoors and should not be overridden unless
-  /// the reader asked.
+  /// A null value means the phone's level, held steady by [BrightnessHold] - not automatic
+  /// brightness, which the app keeps off while it is open.
   void _applyBrightness(double? value) {
     if (value == _appliedBrightness) return;
     _appliedBrightness = value;
-    if (value == null) {
-      unawaited(ScreenBrightness.instance.resetApplicationScreenBrightness());
-    } else {
-      unawaited(ScreenBrightness.instance.setApplicationScreenBrightness(value.clamp(0.0, 1.0)));
-    }
+    unawaited(ref.read(brightnessHoldProvider).setOverride(value));
   }
 
   /// Applies the document's orientation preference, and only when it actually changes - calling

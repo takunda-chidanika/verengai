@@ -35,6 +35,8 @@ class _VerengaiAppState extends ConsumerState<VerengaiApp> with WidgetsBindingOb
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    // From the first frame, so auto-brightness never gets a say while the app is open.
+    unawaited(ref.read(brightnessHoldProvider).start());
   }
 
   @override
@@ -59,6 +61,7 @@ class _VerengaiAppState extends ConsumerState<VerengaiApp> with WidgetsBindingOb
       return;
     }
     if (state != AppLifecycleState.resumed) return;
+    unawaited(ref.read(brightnessHoldProvider).resumed());
     // Coming back is the moment to catch anything changed in the folder while the app was away.
     // The watcher cannot be relied on for that: shared storage is a FUSE mount, where inotify does
     // not reliably report writes made by other processes.

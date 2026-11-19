@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:verengai/data/providers.dart';
 import 'package:verengai/domain/models/enums.dart';
 import 'package:verengai/core/platform/dnd_channel.dart';
+import 'package:verengai/domain/services/brightness_hold.dart';
 import 'package:verengai/domain/services/focus_mode.dart';
 import 'package:verengai/domain/services/metadata_backup.dart';
 
@@ -43,6 +44,14 @@ final metadataBackupProvider = Provider<MetadataBackup>(
     annotations: ref.watch(annotationRepositoryProvider),
   ),
 );
+
+/// Holds the screen brightness steady while the app is open. One instance, because the app shell
+/// starts it and the reader layers each document's own brightness on top.
+final brightnessHoldProvider = Provider<BrightnessHold>((ref) {
+  final hold = BrightnessHold();
+  ref.onDispose(hold.dispose);
+  return hold;
+});
 
 /// Silences notifications while reading. Held for the app's lifetime because the reader engages it
 /// and the lifecycle hooks release it, and both need the same instance.
