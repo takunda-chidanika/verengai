@@ -2,14 +2,27 @@
 
 **Read. Remember. Continue.**
 
-A simple, private and distraction-free PDF reader for Android, built for students and researchers
-who read on a phone. Its one defining promise is continuity: close the app, come back days later,
-and land on the exact page, scroll position, zoom and theme you left.
+Verengai is a free, open-source PDF reader for Android that always remembers where you stopped.
 
-Everything works offline. Nothing is uploaded, no account is required, and there are no adverts.
+## About
 
-Built against [Verengai_BRD.md](Verengai_BRD.md). See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
-for the design and [docs/TRACKER.md](docs/TRACKER.md) for build progress.
+Long PDFs are hard to read on a phone. You lose your place, the files scatter across downloads and
+chats, and many readers get in the way with adverts, accounts and clutter.
+
+Verengai is built around one promise: **close a book, come back days later, and carry on from the
+same page, scroll position, zoom and theme.** Around that it gives you a tidy library, comfortable
+themes that open in warm sepia by default, and simple tools for marking up what you read.
+
+- **Private.** Your documents stay on your device. Nothing is uploaded and there is no account.
+- **Offline.** Everything works without a connection.
+- **Distraction-free.** No adverts, and the controls stay hidden until you tap.
+- **Yours.** Documents live in an ordinary folder you can open, and your PDFs are never modified.
+
+It is made for students, researchers and anyone else who reads books, papers or notes on a phone.
+
+The requirements are in [Verengai_BRD.md](Verengai_BRD.md), the design in
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and the build progress in
+[docs/TRACKER.md](docs/TRACKER.md).
 
 ## Screenshots
 
@@ -32,11 +45,11 @@ for the design and [docs/TRACKER.md](docs/TRACKER.md) for build progress.
 
 - **Import** PDFs from the file picker or straight from another app's share sheet - WhatsApp,
   Gmail, Files, a browser - via "Open with Verengai".
-- **Read** with continuous or single-page layout, vertical or sideways, pinch and double-tap zoom,
-  fit width and fit page, full screen, and controls that get out of the way until you tap.
+- **Read** with continuous or single-page layout, pinch and double-tap zoom,
+  fit width and fit page, light, dark, sepia and night themes, full screen, and controls that get out of the way until you tap.
 - **Resume** exactly: page, scroll offset, zoom, theme, page mode and orientation, per document.
 - **Organise** into nested folders, with five shelves, five sort orders and search.
-- **Mark up** with bookmarks, page notes, and highlights or underlines in four colours.
+- **Mark up** with bookmarks, page notes, and highlights or underlines in eight colours.
 - **Search inside** a document, with a result list that jumps straight to the match.
 - **Track** progress, reading time, pages read, documents completed and a reading streak.
 - **Silence notifications** while a document is open, if you turn it on and grant the access.
