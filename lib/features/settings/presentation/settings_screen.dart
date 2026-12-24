@@ -19,7 +19,7 @@ class SettingsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = ref.watch(appThemeModeProvider).value ?? AppThemeMode.system;
+    final theme = ref.watch(appThemeModeProvider).value ?? defaultAppThemeMode;
     final keepScreenOn = ref.watch(keepScreenOnPreferenceProvider).value ?? true;
     final orientation =
         ref.watch(defaultOrientationProvider).value ?? OrientationLock.landscape;

@@ -22,7 +22,7 @@ class PreferenceRepository {
 
   Stream<AppThemeMode> watchAppTheme() => _db.preferenceDao
       .watch(_appTheme)
-      .map((v) => _parse(AppThemeMode.values, v) ?? AppThemeMode.system);
+      .map((v) => _parse(AppThemeMode.values, v) ?? defaultAppThemeMode);
 
   Future<void> setAppTheme(AppThemeMode mode) =>
       _db.preferenceDao.write(_appTheme, mode.name);

@@ -72,7 +72,7 @@ class _VerengaiAppState extends ConsumerState<VerengaiApp> with WidgetsBindingOb
   @override
   Widget build(BuildContext context) {
     final preference =
-        ref.watch(appThemeModeProvider).value ?? AppThemeMode.system;
+        ref.watch(appThemeModeProvider).value ?? defaultAppThemeMode;
     final systemIsDark =
         PlatformDispatcher.instance.platformBrightness == Brightness.dark;
 

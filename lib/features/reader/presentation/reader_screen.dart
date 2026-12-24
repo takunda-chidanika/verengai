@@ -777,7 +777,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with WidgetsBinding
   ReaderThemeMode _readerTheme(DocumentSetting? settings) =>
       settings?.theme ??
       AppTheme.resolve(
-        ref.watch(appThemeModeProvider).value ?? AppThemeMode.system,
+        ref.watch(appThemeModeProvider).value ?? defaultAppThemeMode,
         systemIsDark: MediaQuery.platformBrightnessOf(context) == Brightness.dark,
       );
 

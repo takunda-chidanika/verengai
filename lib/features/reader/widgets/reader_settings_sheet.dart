@@ -41,7 +41,7 @@ class ReaderSettingsSheet extends ConsumerWidget {
     // "App" can land on night too, and then the strength slider is just as relevant.
     final effectiveTheme = readerTheme ??
         AppTheme.resolve(
-          ref.watch(appThemeModeProvider).value ?? AppThemeMode.system,
+          ref.watch(appThemeModeProvider).value ?? defaultAppThemeMode,
           systemIsDark: MediaQuery.platformBrightnessOf(context) == Brightness.dark,
         );
 

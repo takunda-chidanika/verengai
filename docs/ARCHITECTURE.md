@@ -300,8 +300,8 @@ Seed colour `#C9A227`, the metallic amber of the logo's V. Near-black `#0E0E10` 
 | outline | `#807A6B` | `#5C5850` | `#9C876B` |
 | reader gutter | `#E8E5DD` | `#000000` | `#E6DCC3` |
 
-The app theme comes from `Preferences['appTheme']`; the reader uses `DocumentSettings.theme` and falls back
-to it.
+The app theme comes from `Preferences['appTheme']`, or Sepia until one is chosen; the reader uses
+`DocumentSettings.theme` and falls back to it.
 
 ### Launcher icon and splash
 

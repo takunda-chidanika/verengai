@@ -29,6 +29,11 @@ enum ReaderThemeMode { light, dark, sepia, night }
 /// The app-level theme, which additionally may follow the system setting.
 enum AppThemeMode { system, light, dark, sepia, night }
 
+/// The app theme until the reader picks one, and while the saved choice is still loading.
+///
+/// Sepia rather than following the system, so a phone in dark mode does not open books dark.
+const defaultAppThemeMode = AppThemeMode.sepia;
+
 /// Whether the reader pins the screen orientation.
 enum OrientationLock { auto, portrait, landscape }
 
