@@ -11,6 +11,23 @@ Everything works offline. Nothing is uploaded, no account is required, and there
 Built against [Verengai_BRD.md](Verengai_BRD.md). See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 for the design and [docs/TRACKER.md](docs/TRACKER.md) for build progress.
 
+## Screenshots
+
+<table>
+  <tr>
+    <td width="50%"><img src="screenshots/reader-sepia.jpeg" alt="A book open in the Sepia theme, full screen"><br><sub>A book open in the Sepia theme, full screen</sub></td>
+    <td width="50%"><img src="screenshots/reader-menu.jpeg" alt="Reader menu: fit page, fit width, go to page, notes"><br><sub>Reader menu: fit page, fit width, go to page, notes</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="screenshots/reading-theme.jpeg" alt="Reading themes, set per document"><br><sub>Reading themes, set per document</sub></td>
+    <td width="50%"><img src="screenshots/layout-and-screen.jpeg" alt="Page layout, brightness and orientation"><br><sub>Page layout, brightness and orientation</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="screenshots/settings-storage.jpeg" alt="Documents stay in a folder on the device"><br><sub>Documents stay in a folder on the device</sub></td>
+    <td width="50%"><img src="screenshots/settings-backup.jpeg" alt="Export and restore reading data"><br><sub>Export and restore reading data</sub></td>
+  </tr>
+</table>
+
 ## What it does
 
 - **Import** PDFs from the file picker or straight from another app's share sheet - WhatsApp,
