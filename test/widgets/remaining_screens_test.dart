@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:verengai/core/constants.dart';
 import 'package:verengai/core/theme/app_colors.dart';
 import 'package:verengai/data/db/app_database.dart';
 import 'package:verengai/domain/models/enums.dart';
@@ -189,6 +190,18 @@ void main() {
   group('about screen', () {
     testWidgets('fits', (tester) async {
       await expectLaysOut(tester, AboutScreen.new);
+    });
+
+    testWidgets('shows the version and opens the licences', (tester) async {
+      await tester.pumpWidget(const MaterialApp(home: AboutScreen()));
+      expect(find.text('Version ${Verengai.version}'), findsOneWidget);
+
+      final licences = find.text('Open-source licences');
+      await tester.ensureVisible(licences);
+      await tester.tap(licences);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.byType(LicensePage), findsOneWidget);
     });
   });
 

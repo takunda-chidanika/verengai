@@ -3,6 +3,11 @@ abstract final class Verengai {
   static const appName = 'Verengai';
   static const tagline = 'Read. Remember. Continue.';
 
+  /// Shown on the About screen. Must match `version:` in pubspec.yaml; a test holds them together.
+  static const version = '1.0.6';
+  static const copyright = '\u00a9 2026 Takunda Chidanika. Released under the MIT License.';
+  static const sourceUrl = 'github.com/takunda-chidanika/verengai';
+
   /// How long scrolling must be still before the position is written.
   ///
   /// Long enough that a flick through twenty pages is one write rather than twenty; short enough
