@@ -25,15 +25,15 @@ void main() {
 
   group('the tree', () {
     test('creates nested folders', () async {
-      final dir = await storage.ensureDirectory(['MTech', 'Strategy']);
+      final dir = await storage.ensureDirectory(['Business', 'Strategy']);
       expect(dir.existsSync(), isTrue);
-      expect(p.relative(dir.path, from: workspace.path), p.join('MTech', 'Strategy'));
+      expect(p.relative(dir.path, from: workspace.path), p.join('Business', 'Strategy'));
     });
 
     test('sanitises every segment on the way down', () async {
       // A slash in a folder name would otherwise become a path separator.
-      final dir = await storage.ensureDirectory(['MTech/Strategy']);
-      expect(p.relative(dir.path, from: workspace.path), 'MTech Strategy');
+      final dir = await storage.ensureDirectory(['Business/Strategy']);
+      expect(p.relative(dir.path, from: workspace.path), 'Business Strategy');
     });
 
     test('the Inbox is just a folder', () async {
@@ -106,7 +106,7 @@ void main() {
 
   group('scanning', () {
     test('finds PDFs at any depth, with paths relative to the root', () async {
-      final strategy = await storage.ensureDirectory(['MTech', 'Strategy']);
+      final strategy = await storage.ensureDirectory(['Business', 'Strategy']);
       await storage.moveIn(seed('a.pdf'), strategy, name: 'Porter.pdf');
       await storage.moveIn(seed('b.pdf'), await storage.inbox(), name: 'Unfiled.pdf');
 
@@ -114,7 +114,7 @@ void main() {
 
       expect(
         found.map((e) => e.relativePath).toSet(),
-        {p.join('MTech', 'Strategy', 'Porter.pdf'), p.join('Inbox', 'Unfiled.pdf')},
+        {p.join('Business', 'Strategy', 'Porter.pdf'), p.join('Inbox', 'Unfiled.pdf')},
       );
     });
 
@@ -128,17 +128,17 @@ void main() {
     });
 
     test('lists directories parents first', () async {
-      await storage.ensureDirectory(['MTech', 'Strategy']);
+      await storage.ensureDirectory(['Business', 'Strategy']);
       final dirs = await storage.scanDirectories();
 
-      expect(dirs, contains('MTech'));
-      expect(dirs.indexOf('MTech'), lessThan(dirs.indexOf(p.join('MTech', 'Strategy'))));
+      expect(dirs, contains('Business'));
+      expect(dirs.indexOf('Business'), lessThan(dirs.indexOf(p.join('Business', 'Strategy'))));
     });
   });
 
   test('reports size across the whole tree', () async {
     // The old flat listing would have reported only what sat at the top level.
-    final nested = await storage.ensureDirectory(['MTech']);
+    final nested = await storage.ensureDirectory(['Business']);
     await storage.moveIn(seed('a.pdf', '0123456789'), nested, name: 'a.pdf');
     await storage.moveIn(seed('b.pdf', '01234'), await storage.inbox(), name: 'b.pdf');
 

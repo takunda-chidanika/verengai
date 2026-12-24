@@ -54,13 +54,13 @@ void main() {
   });
 
   test('adopts a folder the user made themselves', () async {
-    drop(p.join('MTech', 'Strategy', 'Porter.pdf'));
+    drop(p.join('Business', 'Strategy', 'Porter.pdf'));
 
     final result = await sync.scan();
 
     expect(result.foldersAdopted, greaterThanOrEqualTo(2));
     final folders = await db.folderDao.allFolders();
-    expect(folders.map((f) => f.name), containsAll(['MTech', 'Strategy']));
+    expect(folders.map((f) => f.name), containsAll(['Business', 'Strategy']));
 
     // And the document is filed into the folder it actually sits in.
     final document = (await documents.all()).single;

@@ -103,7 +103,7 @@ void main() {
 
   test('deleting a folder keeps its documents and moves them to the Inbox', () async {
     final repository = FolderRepository(db);
-    final folderId = await repository.create('MTech');
+    final folderId = await repository.create('Business');
     final documentId = await insertDocument(folderId: folderId);
 
     expect(await repository.delete(folderId), isTrue);
@@ -116,7 +116,7 @@ void main() {
   test('a folder holding documents cannot be deleted out from under them', () async {
     // The foreign key is the last line of defence: emptying the folder is the repository's job,
     // and going around it must fail loudly rather than orphan real files.
-    final folderId = await db.folderDao.insertFolder(FoldersCompanion.insert(name: 'MTech'));
+    final folderId = await db.folderDao.insertFolder(FoldersCompanion.insert(name: 'Business'));
     await insertDocument(folderId: folderId);
 
     expect(() => db.folderDao.deleteFolder(folderId), throwsA(isA<SqliteException>()));
@@ -128,7 +128,7 @@ void main() {
   });
 
   test('nested folders cascade when their parent goes', () async {
-    final parent = await db.folderDao.insertFolder(FoldersCompanion.insert(name: 'MTech'));
+    final parent = await db.folderDao.insertFolder(FoldersCompanion.insert(name: 'Business'));
     await db.folderDao.insertFolder(
       FoldersCompanion.insert(name: 'Strategy', parentId: Value(parent)),
     );

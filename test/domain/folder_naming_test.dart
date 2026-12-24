@@ -14,7 +14,7 @@ void main() {
 
     test('strips characters a filesystem rejects', () {
       // A slash is the sharp one: left alone it turns a folder name into a path.
-      expect(ok(sanitiseFolderName('MTech/Strategy')), 'MTech Strategy');
+      expect(ok(sanitiseFolderName('Business/Strategy')), 'Business Strategy');
       expect(ok(sanitiseFolderName('Notes: draft?')), 'Notes draft');
       expect(ok(sanitiseFolderName(r'a\b*c"d<e>f|g')), 'a b c d e f g');
     });

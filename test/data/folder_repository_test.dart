@@ -13,47 +13,47 @@ void main() {
   });
   tearDown(() => db.close());
 
-  /// MTech > Strategy > Case studies
+  /// Business > Strategy > Case studies
   Future<(int, int, int)> buildTree() async {
-    final mtech = await repository.create('MTech');
-    final strategy = await repository.create('Strategy', parentId: mtech);
+    final business = await repository.create('Business');
+    final strategy = await repository.create('Strategy', parentId: business);
     final cases = await repository.create('Case studies', parentId: strategy);
-    return (mtech, strategy, cases);
+    return (business, strategy, cases);
   }
 
   test('recognises a descendant several levels down', () async {
-    final (mtech, _, cases) = await buildTree();
-    expect(await repository.isDescendant(candidate: cases, ancestor: mtech), isTrue);
-    expect(await repository.isDescendant(candidate: mtech, ancestor: cases), isFalse);
+    final (business, _, cases) = await buildTree();
+    expect(await repository.isDescendant(candidate: cases, ancestor: business), isTrue);
+    expect(await repository.isDescendant(candidate: business, ancestor: cases), isFalse);
   });
 
   test('refuses to move a folder into its own descendant', () async {
-    final (mtech, _, cases) = await buildTree();
+    final (business, _, cases) = await buildTree();
 
-    final moved = await repository.move(mtech, cases);
+    final moved = await repository.move(business, cases);
 
     expect(moved, isFalse, reason: 'that move would detach the whole branch from the root');
-    expect((await repository.findById(mtech))!.parentId, isNull);
+    expect((await repository.findById(business))!.parentId, isNull);
   });
 
   test('refuses to move a folder into itself', () async {
-    final (mtech, _, _) = await buildTree();
-    expect(await repository.move(mtech, mtech), isFalse);
+    final (business, _, _) = await buildTree();
+    expect(await repository.move(business, business), isFalse);
   });
 
   test('allows a legitimate move', () async {
-    final (mtech, strategy, _) = await buildTree();
+    final (business, strategy, _) = await buildTree();
     final books = await repository.create('Books');
 
     expect(await repository.move(strategy, books), isTrue);
     expect((await repository.findById(strategy))!.parentId, books);
-    expect((await repository.findById(mtech))!.parentId, isNull);
+    expect((await repository.findById(business))!.parentId, isNull);
   });
 
   test('builds the breadcrumb path from the root down', () async {
     final (_, _, cases) = await buildTree();
     final path = await repository.pathTo(cases);
-    expect(path.map((f) => f.name), ['MTech', 'Strategy', 'Case studies']);
+    expect(path.map((f) => f.name), ['Business', 'Strategy', 'Case studies']);
   });
 
   test('a cycle already in the data cannot hang the walk', () async {

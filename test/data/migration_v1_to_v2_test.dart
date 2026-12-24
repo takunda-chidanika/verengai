@@ -31,7 +31,7 @@ void main() {
     final v1 = schema.newConnection();
     final old = DatabaseAtV1(v1);
     final folderId = await old.into(old.folders).insert(
-          RawValuesInsertable({'name': Variable('MTech')}),
+          RawValuesInsertable({'name': Variable('Business')}),
         );
     for (final (title, hash, folder) in [
       ('Unfiled One', 'hash-1', null),

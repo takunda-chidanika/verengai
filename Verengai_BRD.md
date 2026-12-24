@@ -318,11 +318,11 @@ Example:
 ```text
 My Library
 
-📁 MTech
+📁 Business
    ├── Strategy
    ├── Innovation
    ├── Research Methods
-   └── Dissertation
+   └── Case Studies
 
 📁 Books
 
