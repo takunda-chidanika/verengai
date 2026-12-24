@@ -1,0 +1,22 @@
+{
+  "name": "Verengai",
+  "people": [
+    {"id": "reader", "name": "Reader", "description": "Student or researcher who reads long PDFs on a phone"}
+  ],
+  "systems": [
+    {"id": "verengai", "name": "Verengai", "description": "Offline Android PDF reader that remembers exactly where you stopped"},
+    {"id": "apps", "name": "Other Android Apps", "external": true, "description": "WhatsApp, Gmail, Files or a browser"},
+    {"id": "storage", "name": "Phone Storage", "external": true, "shape": "database", "description": "The Verengai folder: PDFs and a reading data copy"},
+    {"id": "dnd", "name": "Android Do Not Disturb", "external": true, "description": "Controls which notifications get through"}
+  ],
+  "relationships": [
+    {"from": "reader", "to": "verengai", "description": "Reads, marks up and organises PDFs in"},
+    {"from": "apps", "to": "verengai", "description": "Send PDFs to"},
+    {"from": "verengai", "to": "apps", "description": "Shares PDFs and backups to"},
+    {"from": "verengai", "to": "storage", "description": "Keeps PDFs and reading data copy in"},
+    {"from": "verengai", "to": "dnd", "description": "Silences notifications through, if allowed"}
+  ],
+  "views": [
+    {"type": "context", "scope": "verengai", "key": "context", "description": "Who uses it and what it touches on the phone. No server, no account.", "glossary": ["PDF: Portable Document Format"]}
+  ]
+}
