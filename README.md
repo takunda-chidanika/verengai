@@ -105,6 +105,19 @@ Runs on Android 7.0 (API 24) and newer. Written in Flutter, with
 Found a bug or have a suggestion?
 [Open an issue](https://github.com/takunda-chidanika/verengai/issues).
 
+## Architecture
+
+Everything runs on the phone. There is no server and no account: Verengai receives PDFs from other
+apps, keeps them in its own folder in phone storage, and can silence notifications while you read if
+you allow it.
+
+<p align="center">
+  <a href="docs/c4/01-context.png"><img src="docs/c4/01-context.gif" width="640" alt="C4 system context diagram: a reader uses Verengai, which exchanges PDFs with other Android apps, keeps PDFs and a copy of the reading data in phone storage, and silences notifications through Android Do Not Disturb"></a>
+  <br><sub>C4 level 1, system context. Select it for the full-size version.</sub>
+</p>
+
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) covers the internal design in detail.
+
 ## Design notes
 
 Three decisions explain most of the codebase.
