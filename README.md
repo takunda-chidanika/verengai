@@ -147,6 +147,6 @@ Some behaviour can only be confirmed on hardware. These are outstanding:
 
 ## Licence
 
-Built as an MTech project. Released under the [MIT License](LICENSE).
+Released under the [MIT License](LICENSE).
 
 The book cover visible in the screenshots belongs to its publisher and is not covered by it.
