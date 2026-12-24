@@ -18,7 +18,7 @@ Codegen throughout is `dart run build_runner build -d`.
 | 5 | 14 | Reading tools | Code complete, device checks pending |
 | 6 | 10 | Tracking | Complete |
 | 7 | 12 | Reliability and polish | Code complete, device checks pending |
-| 8 | 9 | Research evaluation | Instruments ready, study not run |
+| 8 | 9 | User evaluation | Instruments ready, study not run |
 | 9 | 7 | Focus mode | Complete, device checks pending |
 
 ---
@@ -168,10 +168,10 @@ Codegen throughout is `dart run build_runner build -d`.
 
 ---
 
-## Phase 8 — Research evaluation
+## Phase 8 — User evaluation
 
-BRD §39 Phase 8 and §37. Not code: this is the MTech study the software exists to support. The
-protocol, instruments and data sheets are in [EVALUATION.md](EVALUATION.md).
+BRD §39 Phase 8 and §37. Not code: this is the usability study that tests the app with real
+readers. The protocol, instruments and data sheets are in [EVALUATION.md](EVALUATION.md).
 
 - [x] **P8-01** Write the evaluation protocol: design, tasks, measures, procedure, analysis plan.
 - [x] **P8-02** Prepare the instruments: SUS items and scoring, satisfaction items, interview

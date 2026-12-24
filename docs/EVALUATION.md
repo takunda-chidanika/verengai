@@ -3,9 +3,6 @@
 Phase 8 of the roadmap in BRD §39. This is the instrument set for the study described in §37 and
 framed in §38; it is not code, and none of it can be completed without participants.
 
-> **Design and Evaluation of a Distraction-Free Mobile PDF Reading Application for Improving
-> Academic Reading Continuity Among Postgraduate Students**
-
 The claim under test is narrow and worth stating plainly, because it is what the whole design bets
 on:
 
@@ -31,9 +28,9 @@ running Android 7.0 or later.
 
 **Exclusion:** involved in building or reviewing Verengai.
 
-**Recruitment:** departmental mailing list and postgraduate common rooms. Record how each
-participant was reached — a sample drawn entirely from one's own department is a limitation that
-has to be named in the write-up rather than discovered by an examiner.
+**Recruitment:** student mailing lists, groups and common rooms. Record how each
+participant was reached — a sample drawn entirely from one place is a limitation that has to be
+named in the write-up rather than left for a reader to discover.
 
 ---
 

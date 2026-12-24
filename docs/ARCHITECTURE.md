@@ -20,8 +20,8 @@ source PDF. That combination rules out most of the field.
 | pdfx | no | no | n/a | MIT | Rejected — image-only renderer |
 | flutter_pdfview | no | no | n/a — native platform view | MIT | Rejected |
 
-Syncfusion's Community Licence would mean registering, embedding a licence key, renewing annually and
-disclosing the dependency in the dissertation, in exchange for features pdfrx already has. Its
+Syncfusion's Community Licence would mean registering, embedding a licence key and renewing
+annually, in exchange for features pdfrx already has. Its
 annotation API also writes into the document model, which contradicts the BRD.
 
 Capability map:

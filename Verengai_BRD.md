@@ -1073,7 +1073,7 @@ Users should immediately understand how to use it.
 
 ## 37. Success Metrics
 
-For the MTech evaluation, Verengai can be assessed using measurable indicators.
+Verengai can be assessed using measurable indicators.
 
 ### Reading continuity
 
@@ -1114,23 +1114,11 @@ Track:
 
 ---
 
-## 38. MTech Research Opportunity
+## 38. User Evaluation
 
-The software itself is only one component of the MTech project.
+Building the features is not enough; they should be tested with the people they are for.
 
-A stronger research framing would be:
-
-> **Design and Evaluation of a Distraction-Free Mobile PDF Reading Application for Improving Academic Reading Continuity Among Postgraduate Students**
-
-The research can investigate whether features such as **persistent reading state, simplified navigation and organised local document management** improve the user's experience of reading academic PDFs.
-
-This gives the project:
-
-**Problem → Design → Development → User Testing → Evaluation → Findings**
-
-rather than simply:
-
-> "I built a Flutter PDF reader."
+The evaluation should investigate whether **persistent reading state, simplified navigation and organised local document management** improve the user's experience of reading academic PDFs on a phone.
 
 ---
 
@@ -1200,7 +1188,7 @@ rather than simply:
 - error handling
 - backup/export of application metadata
 
-### Phase 8 — Research Evaluation
+### Phase 8 — User Evaluation
 
 - recruit test users
 - usability testing
