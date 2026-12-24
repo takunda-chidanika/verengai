@@ -46,6 +46,8 @@ for the design and [docs/TRACKER.md](docs/TRACKER.md) for build progress.
 Requires Flutter 3.47 or newer and the Android SDK.
 
 ```bash
+git clone https://github.com/takunda-chidanika/verengai.git
+cd verengai
 flutter pub get
 dart run build_runner build      # drift's generated database code
 flutter run
@@ -66,6 +68,29 @@ able to update an installed copy again.
 Extra flags pass through to `flutter build apk`; `--split-per-abi` gives one APK per ABI. Bump the
 version before each release. Android refuses to update an installed copy unless the build number
 goes up.
+
+## Repository
+
+Runs on Android 7.0 (API 24) and newer. Written in Flutter, with
+[pdfrx](https://pub.dev/packages/pdfrx) (PDFium) for rendering,
+[drift](https://pub.dev/packages/drift) (SQLite) for storage,
+[Riverpod](https://pub.dev/packages/flutter_riverpod) for state and
+[go_router](https://pub.dev/packages/go_router) for navigation.
+
+| Path | Contents |
+|---|---|
+| `lib/app` | App shell, startup and routes |
+| `lib/core` | Themes, shared widgets, utilities and Android platform channels |
+| `lib/data` | Database, file storage and repositories |
+| `lib/domain` | Models and the reading, highlight, sync and backup logic |
+| `lib/features` | Screens: home, library, import, document, reader, statistics, settings |
+| `drift_schemas` | Exported database schemas, used by the migration tests |
+| `test` | Unit and widget tests |
+| `tool` | Release build and branding scripts |
+| `docs` | [Architecture](docs/ARCHITECTURE.md), [evaluation](docs/EVALUATION.md) and [build tracker](docs/TRACKER.md) |
+
+Found a bug or have a suggestion?
+[Open an issue](https://github.com/takunda-chidanika/verengai/issues).
 
 ## Design notes
 
